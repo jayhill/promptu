@@ -24,10 +24,8 @@ internal sealed class FaviconCache : IDisposable
         FaviconCache cache = null;
         IconCache.Try("proxy setup", () =>
         {
-            using var settings = Updater.GetFaviconWebClient();
-            var handler = new HttpClientHandler { Proxy = settings.Proxy, UseProxy = settings.Proxy != null };
-            var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(userInitiated ? 2 : 8) };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd(settings.UserAgent);
+            var http = PromptuHttp.Create(Updater.FaviconUserAgent, InternalGlobals.Settings.Proxy);
+            http.Timeout = TimeSpan.FromSeconds(userInitiated ? 2 : 8);
             cache = new FaviconCache(http, missing, bytes => { using var image = IconCache.Decode(bytes); });
         });
         return cache;

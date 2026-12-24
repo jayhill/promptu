@@ -42,14 +42,7 @@ namespace ZachJohnson.Promptu
                 this.password = password;
             }
 
-            if (this.username == null)
-            {
-                this.username = String.Empty;
-            }
-            else
-            {
-                this.username = username;
-            }
+            this.username = username ?? String.Empty;
         }
 
         public ProxyMode Mode

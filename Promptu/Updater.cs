@@ -10,7 +10,7 @@ using System.IO.Extensions;
 using ZachJohnson.Promptu.Skins;
 using ZachJohnson.Promptu.UIModel;
 using ZachJohnson.Promptu.UIModel.Presenters;
-using System.Security.Extensions;
+using System.Net.Http;
 using ZachJohnson.Promptu.PluginModel;
 using ZachJohnson.Promptu.PluginModel.Internals;
 using System.ComponentModel;
@@ -176,115 +176,16 @@ namespace ZachJohnson.Promptu
             }
         }
 
-        public static PromptuWebClient GetFaviconWebClient()
-        {
-            return GetDefaultWebClient(FaviconUserAgent);
-        }
-
-        public static PromptuWebClient GetDefaultWebClient()
-        {
-            return GetDefaultWebClient(DefaultUserAgent);
-        }
-
-        public static PromptuWebClient GetDefaultWebClient(string userAgent)
-        {
-            PromptuWebClient client = new PromptuWebClient(userAgent);
-            //if (userAgent != null)
-            //{
-            //    client.Headers.Add("User-Agent", userAgent);
-            //}
-
-            client.Credentials = CredentialCache.DefaultNetworkCredentials;
-            client.Proxy = WebRequest.DefaultWebProxy;
-            client.Proxy.Credentials = client.Credentials;
-
-            if (InternalGlobals.Settings.Proxy.Mode != ProxyMode.NoProxy)
-            {
-                if (InternalGlobals.Settings.Proxy.Mode == ProxyMode.FromIE)
-                {
-                    client.Proxy = WebRequest.GetSystemWebProxy();
-                }
-                else
-                {
-                    string proxyAddress = InternalGlobals.Settings.Proxy.Address;
-                    if (!String.IsNullOrEmpty(proxyAddress))
-                    {
-                        try
-                        {
-                            WebProxy proxy = new WebProxy(proxyAddress, true);
-                            if (!String.IsNullOrEmpty(InternalGlobals.Settings.Proxy.Username) && InternalGlobals.Settings.Proxy.Password != null)
-                            {
-                                proxy.Credentials = new NetworkCredential(InternalGlobals.Settings.Proxy.Username, InternalGlobals.Settings.Proxy.Password.ConvertToUnsecureString());
-                            }
-                            else
-                            {
-                                proxy.Credentials = CredentialCache.DefaultCredentials;
-                            }
-
-                            client.Proxy = proxy;
-                        }
-                        catch (UriFormatException)
-                        {
-                        }
-                    }
-                }
-            }
-
-            return client;
-        }
-
         public static MemoryStream Download(string url, IIndicatesProgress progressIndicator)
         {
-            WebClient client = GetDefaultWebClient();
-
-            using (Stream webStream = client.OpenRead(url))
-            {
-                string progressFormat;
-
-                long lengthOfDownload = GetWebFileLength(url);
-                if (lengthOfDownload >= 0)
-                {
-                    progressFormat = Localization.Promptu.UpdateDownloadProgressFormatWithTotalLength.Replace("[1]", (lengthOfDownload / 1000).ToString(CultureInfo.CurrentCulture));
-                }
-                else
-                {
-                    progressFormat = Localization.Promptu.UpdateDownloadProgressFormat;
-                }
-
-                MemoryStream memoryStream = new MemoryStream();
-
-                byte[] buffer = new byte[4096];
-
-                int bytesRead = 0;
-                int totalBytesRead = 0;
-
-                progressIndicator.StatusMessage = String.Format(CultureInfo.CurrentCulture, progressFormat, totalBytesRead / 1024);
-                progressIndicator.ProgressPercentage = 0;
-
-                do
-                {
-                    bytesRead = webStream.Read(buffer, 0, buffer.Length);
-
-                    if (bytesRead > 0)
-                    {
-                        totalBytesRead += bytesRead;
-                        progressIndicator.ProgressPercentage = (int)(((double)totalBytesRead / (double)lengthOfDownload) * 100);
-                        progressIndicator.StatusMessage = String.Format(CultureInfo.CurrentCulture, progressFormat, totalBytesRead / 1024);
-                        memoryStream.Write(buffer, 0, bytesRead);
-                    }
-                }
-                while (bytesRead > 0);
-
-                return memoryStream;
-            }
+            using var client = PromptuHttp.Create(DefaultUserAgent, InternalGlobals.Settings.Proxy);
+            return PromptuHttp.Download(client, url, progressIndicator);
         }
 
         private static void PerformUpdate(string packagePath)
         {
             try
             {
-                WebClient client = GetDefaultWebClient();
-
                 DownloadProgressDialogPresenter dialog = new DownloadProgressDialogPresenter();
                 ProgressIndicator indicator = new ProgressIndicator();
                 dialog.NativeInterface.ProgressIndicator = indicator;
@@ -478,22 +379,11 @@ namespace ZachJohnson.Promptu
             }
         }
 
-        public static long GetWebFileLength(string url)
-        {
-            WebRequest request = WebRequest.Create(url);
-            request.Method = "HEAD";
-            WebResponse response = request.GetResponse();
-            return response.ContentLength;
-        }
-
         private static bool UpdateIsAvailable(out string packagePath, bool throwWebException)
         {
             packagePath = null;
 
-            //try
-            // {
-            WebClient client = GetDefaultWebClient();
-            //Stream releaseFile = client.OpenRead("http://localhost/Promptu.auinfo.txt");
+            using var client = PromptuHttp.Create(DefaultUserAgent, InternalGlobals.Settings.Proxy);
 
             ReleaseVersion latestVersion = null;
 
@@ -561,60 +451,8 @@ namespace ZachJohnson.Promptu
                     throwWebException,
                     out packagePath);
             }
-            //#if BETA
-            //                Stream releaseFile;
 
-            //                try
-            //                {
-            //                    releaseFile = client.OpenRead("http://www.PromptuLauncher.com/meta/Promptu_0.8_beta.auinfo");
-            //                }
-            //                catch (WebException)
-            //                {
-            //                    releaseFile = client.OpenRead("http://www.PromptuLauncher.com/meta/Promptu.auinfo");
-            //                }
-            //#else
-            //                Stream releaseFile = client.OpenRead("http://www.PromptuLauncher.com/meta/Promptu.auinfo");
-            //#endif
-            //                StreamReader reader = new StreamReader(releaseFile);
-            //                string file = reader.ReadToEnd();
-            //                //XmlDocument document = new XmlDocument();
-            //                //document.LoadXml(file);
-            //                ReleaseVersion latestVersion = null;
-            ReleaseVersion runningVersion = InternalGlobals.CurrentPromptuVersion;
-
-            //string[] split = file.Split('|');
-
-            //if (split.Length > 1)
-            //{
-            //    latestVersion = new ReleaseVersion(split[0]);
-            //    packagePath = split[1];
-            //}
-
-
-            if (latestVersion == null)
-            {
-                return false;
-            }
-
-            //MessageBox.Show("Successful connect.");
-
-            if (latestVersion.IsAfter(runningVersion))
-            {
-                return true;
-            }
-            //}
-            //catch (WebException)
-            //{
-            //    if (throwWebException)
-            //    {
-            //        throw;
-            //    }
-            //}
-            //catch (FormatException)
-            //{
-            //}
-
-            return false;
+            return latestVersion != null && latestVersion.IsAfter(InternalGlobals.CurrentPromptuVersion);
         }
 
         public static void CheckForPluginUpdatesIfAllowed(bool shouldRestart)
@@ -649,7 +487,7 @@ namespace ZachJohnson.Promptu
 
         public static void CheckForPluginUpdates(bool shouldRestart, bool isAutoUpdate, ParameterlessVoid finishedPrelimiaryCheck)
         {
-            WebClient client = GetDefaultWebClient();
+            using var client = PromptuHttp.Create(DefaultUserAgent, InternalGlobals.Settings.Proxy);
             List<PromptuPlugin> pluginsToCheck = new List<PromptuPlugin>();
 
             using (DdMonitor.Lock(InternalGlobals.AvailablePluginsLock))
@@ -754,13 +592,13 @@ namespace ZachJohnson.Promptu
             }
         }
 
-        private static ReleaseVersion ReadReleaseVersionPlugin(WebClient client, string url, bool throwWebExceptions, out string packagePath)
+        private static ReleaseVersion ReadReleaseVersionPlugin(HttpClient client, string url, bool throwWebExceptions, out string packagePath)
         {
             packagePath = null;
 
             try
             {
-                using (Stream releaseFile = client.OpenRead(url))
+                using (Stream releaseFile = PromptuHttp.Download(client, url))
                 using (StreamReader reader = new StreamReader(releaseFile))
                 {
                     string file = reader.ReadToEnd();
@@ -815,13 +653,13 @@ namespace ZachJohnson.Promptu
             return null;
         }
 
-        private static ReleaseVersion ReadReleaseVersion(WebClient client, string url, bool throwWebExceptions, out string packagePath)
+        private static ReleaseVersion ReadReleaseVersion(HttpClient client, string url, bool throwWebExceptions, out string packagePath)
         {
             packagePath = null;
 
             try
             {
-                using (Stream releaseFile = client.OpenRead(url))
+                using (Stream releaseFile = PromptuHttp.Download(client, url))
                 using (StreamReader reader = new StreamReader(releaseFile))
                 {
                     string file = reader.ReadToEnd();

@@ -125,9 +125,7 @@
     <Compile Include="PluginModel\PropertiesAndOptions.cs" />
     <Compile Include="PluginModel\UIComponentCollectionOverlay.cs" />
     <Compile Include="ProgressIndicator.cs" />
-    <Compile Include="PromptuWebClient.cs">
-      <SubType>Component</SubType>
-    </Compile>
+    <Compile Include="PromptuHttp.cs" />
     <Compile Include="SkinApi\IHasOptionsAndProperties.cs" />
     <Compile Include="SkinApi\ISkinInstanceFactory.cs" />
     <Compile Include="SkinApi\PromptuSkinInstance.cs" />
