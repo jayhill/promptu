@@ -11,6 +11,7 @@ public sealed class PortableUpdateTests : IDisposable
     private readonly DirectoryInfo sandbox = Directory.CreateTempSubdirectory("Promptu-Tests-");
     private string Root => Path.Combine(sandbox.FullName, "portable");
     private string Payload => Path.Combine(sandbox.FullName, "payload");
+    private string Automatic => Path.Combine(Root, "Backups", "Automatic");
     private static readonly string[] Compact = ["Promptu.exe", "Common/Promptu.WpfUI.dll", "Common/ref/Promptu.dll"];
 
     public void Dispose() => sandbox.Delete(recursive: true);
@@ -42,6 +43,7 @@ public sealed class PortableUpdateTests : IDisposable
         foreach (var file in Compact) Assert.Equal("new", File.ReadAllText(Path.Combine(Root, file)));
         foreach (var file in personal) Assert.Equal(file, File.ReadAllText(Path.Combine(Root, file)));
         Assert.False(File.Exists(Path.Combine(Root, "Config/Promptu.schema")));
+        Assert.False(Directory.Exists(Automatic));
         Assert.Empty(Directory.GetDirectories(Root, ".promptu-backup-*"));
     }
 
@@ -87,8 +89,11 @@ public sealed class PortableUpdateTests : IDisposable
                 File.WriteAllText(path, "converted");
                 runs++;
             })];
-        new UpdateTransaction(Root).Run(Payload, migrations, () =>
+        new UpdateTransaction(Root, "0.9.0").Run(Payload, migrations, () =>
         {
+            Assert.Empty(Directory.GetFiles(Automatic));
+            var recovery = Assert.Single(Directory.GetDirectories(Root, ".promptu-backup-*"));
+            Assert.Equal("old", File.ReadAllText(Path.Combine(recovery, "application/Promptu.exe")));
             Assert.Equal(2, DataMigration.CurrentSchema(Root));
             Assert.Equal("converted", File.ReadAllText(Path.Combine(Root, "Profiles/0/primary/ValueLists.xml")));
             return true;
@@ -96,8 +101,24 @@ public sealed class PortableUpdateTests : IDisposable
         new UpdateTransaction(Root).Run(null, migrations, () => true);
         Assert.Equal(2, runs);
         Assert.Equal("settings", File.ReadAllText(Path.Combine(Root, "Config/Misc")));
-        var backup = Assert.Single(Directory.GetDirectories(Root, ".promptu-backup-*"));
-        Assert.Equal("original", File.ReadAllText(Path.Combine(backup, "Profiles/0/0/ValueLists.xml")));
+        Assert.Empty(Directory.GetDirectories(Root, ".promptu-backup-*"));
+        var backup = Assert.Single(Directory.GetFiles(Automatic, "*.zip"));
+        Assert.EndsWith($"_before-{AppVersion.Display}_schema-0-to-2.zip", backup);
+        using var zip = ZipFile.OpenRead(backup);
+        Assert.All(zip.Entries, entry => Assert.True(entry.FullName == "backup-manifest.yaml" ||
+            entry.FullName.StartsWith("Config/") || entry.FullName.StartsWith("Profiles/")));
+        using var reader = new StreamReader(zip.GetEntry("backup-manifest.yaml").Open());
+        var manifest = reader.ReadToEnd();
+        Assert.Contains("previousVersion: \"0.9.0\"", manifest);
+        Assert.Contains($"targetVersion: \"{AppVersion.Display}\"", manifest);
+        Assert.Contains("previousVersion: 0", manifest);
+        Assert.Contains("targetVersion: 2", manifest);
+        Assert.Contains("migrations: [1, 2]", manifest);
+        var restored = sandbox.CreateSubdirectory("restored").FullName;
+        zip.ExtractToDirectory(restored);
+        Assert.Equal("original", File.ReadAllText(Path.Combine(restored, "Profiles/0/0/ValueLists.xml")));
+        Assert.Equal("settings", File.ReadAllText(Path.Combine(restored, "Config/Misc")));
+        Assert.Equal(0, DataMigration.CurrentSchema(restored));
     }
 
     [Theory]
@@ -119,6 +140,87 @@ public sealed class PortableUpdateTests : IDisposable
         Assert.Equal("custom", File.ReadAllText(Path.Combine(Root, "Profiles/0/Profile.xml")));
         Assert.Equal("original", File.ReadAllText(Path.Combine(Root, "Config/Misc")));
         foreach (string file in Compact) Assert.Equal("old", File.ReadAllText(Path.Combine(Root, file)));
+        Assert.Empty(Directory.GetFiles(Automatic));
+        var recovery = Assert.Single(Directory.GetDirectories(Root, ".promptu-backup-*"));
+        Assert.Single(Directory.GetFiles(recovery, "*.zip"));
+    }
+
+    [Fact]
+    public void OnlyFiveSuccessfulAutomaticArchivesRotate()
+    {
+        Write(Root, "Config/Misc", "custom");
+        Write(Root, "Backups/manual.zip", "user backup");
+        Write(Automatic, "0000_before-test_schema-0-to-1.zip", "unreadable");
+        Write(Root, ".promptu-backup-interrupted/Profiles/important", "unresolved");
+        var steps = new List<DataMigration>();
+        for (int schema = 1; schema <= 7; schema++)
+        {
+            steps.Add(new DataMigration(schema, _ => { }));
+            new UpdateTransaction(Root).Run(null, steps, () => true);
+            if (schema == 1)
+                File.Copy(Directory.GetFiles(Automatic, "*_before-" + AppVersion.Display + "_*.zip").Single(),
+                    Path.Combine(Automatic, "0001_before-manual_schema-0-to-1.zip"));
+        }
+
+        var files = Directory.GetFiles(Automatic, "*.zip");
+        Assert.Equal(7, files.Length); // Five automatic archives, a renamed copy and an unreadable ZIP.
+        Assert.Contains(files, file => file.EndsWith("0001_before-manual_schema-0-to-1.zip"));
+        Assert.Equal("unreadable", File.ReadAllText(Path.Combine(Automatic, "0000_before-test_schema-0-to-1.zip")));
+        Assert.Equal("user backup", File.ReadAllText(Path.Combine(Root, "Backups/manual.zip")));
+        Assert.Equal("unresolved", File.ReadAllText(Path.Combine(Root, ".promptu-backup-interrupted/Profiles/important")));
+        for (int schema = 3; schema <= 7; schema++)
+            Assert.Contains(files, file => file.EndsWith($"_schema-{schema - 1}-to-{schema}.zip"));
+
+        steps.Add(new DataMigration(8, _ => { }));
+        Assert.Throws<IOException>(() => new UpdateTransaction(Root).Run(null, steps, () => false));
+        Assert.Equal(files.Order(), Directory.GetFiles(Automatic, "*.zip").Order());
+    }
+
+    [Fact]
+    public void UnwritableArchiveLocationStopsMigrationAndRestoresApplication()
+    {
+        SetUpCompact();
+        Write(Root, "Backups", "not a directory");
+        Write(Root, "Config/Misc", "existing");
+        var step = new DataMigration(1, _ => throw new InvalidOperationException("Migration must not run"));
+        Assert.ThrowsAny<IOException>(() => new UpdateTransaction(Root).Run(Payload, [step], () => true));
+        Assert.Equal("existing", File.ReadAllText(Path.Combine(Root, "Config/Misc")));
+        Assert.Equal("old", File.ReadAllText(Path.Combine(Root, "Promptu.exe")));
+    }
+
+    [Fact]
+    public void ManualMigrationWaitsForStartupConfirmationBeforeRetainingTheArchive()
+    {
+        Write(Root, "Config/Misc", "before");
+        var startup = new UpdateTransaction(Root);
+        startup.PrepareManualUpgrade([new(1, work => Write(work, "Config/Misc", "after"))]);
+        Assert.Equal("after", File.ReadAllText(Path.Combine(Root, "Config/Misc")));
+        Assert.Empty(Directory.GetFiles(Automatic));
+        string recovery = Assert.Single(Directory.GetDirectories(Root, ".promptu-backup-*"));
+        Assert.Equal("before", File.ReadAllText(Path.Combine(recovery, "Config/Misc")));
+        startup.ConfirmStartup();
+        Assert.Single(Directory.GetFiles(Automatic));
+        Assert.False(Directory.Exists(recovery));
+    }
+
+    [Fact]
+    public void RestoringAnOlderBackupRunsOnlyOutstandingSteps()
+    {
+        Write(Root, "Config/Promptu.schema", "1");
+        Write(Root, "Profiles/0/0/ValueLists.xml", "legacy");
+        Directory.CreateDirectory(Path.Combine(Root, "Profiles/empty"));
+        DataMigration[] steps = [new(1, _ => throw new Exception("Already applied")),
+            new(2, work => Write(work, "Profiles/0/0/ValueLists.xml", "converted"))];
+        new UpdateTransaction(Root).Run(null, steps, () => true);
+        string backup = Assert.Single(Directory.GetFiles(Automatic));
+        string restored = sandbox.CreateSubdirectory("restored").FullName;
+        ZipFile.ExtractToDirectory(backup, restored);
+        Assert.True(Directory.Exists(Path.Combine(restored, "Profiles/empty")));
+        Assert.Equal(1, DataMigration.CurrentSchema(restored));
+        Assert.Equal("legacy", File.ReadAllText(Path.Combine(restored, "Profiles/0/0/ValueLists.xml")));
+        new UpdateTransaction(restored).Run(null, steps, () => true);
+        Assert.Equal(2, DataMigration.CurrentSchema(restored));
+        Assert.Equal("converted", File.ReadAllText(Path.Combine(restored, "Profiles/0/0/ValueLists.xml")));
     }
 
     [Theory]
@@ -170,6 +272,30 @@ public sealed class PortableUpdateTests : IDisposable
         Assert.EndsWith("-compact", UpdateAsset.InstalledPackage(Root));
         Write(Root, "coreclr.dll", "runtime");
         Assert.Null(UpdateAsset.InstalledPackage(Root));
+    }
+
+    [Fact]
+    public void StandaloneMigrationSkipsIdenticalRuntimeFilesAndRetainsOnlyData()
+    {
+        foreach (string file in new[] { "Promptu.exe", "Promptu.dll", "Common/Promptu.WpfUI.dll", "coreclr.dll",
+            "hostfxr.dll", "PresentationFramework.dll", "Promptu.runtimeconfig.json", "Promptu.deps.json" })
+        {
+            Write(Root, file, "unchanged");
+            Write(Payload, file, "unchanged");
+        }
+        Write(Payload, "Promptu.dll", "different");
+        Write(Root, "Config/Misc", "custom");
+        new UpdateTransaction(Root).Run(Payload, [new(1, _ => { })], () =>
+        {
+            var rollback = Assert.Single(Directory.GetDirectories(Root, ".promptu-backup-*"));
+            var saved = Assert.Single(Directory.GetFiles(Path.Combine(rollback, "application"), "*", SearchOption.AllDirectories));
+            Assert.Equal("Promptu.dll", Path.GetFileName(saved));
+            return true;
+        });
+        Assert.Empty(Directory.GetDirectories(Root, ".promptu-backup-*"));
+        using var zip = ZipFile.OpenRead(Assert.Single(Directory.GetFiles(Automatic)));
+        Assert.NotNull(zip.GetEntry("Config/Misc"));
+        Assert.DoesNotContain(zip.Entries, entry => entry.Name.EndsWith(".dll") || entry.Name.EndsWith(".exe"));
     }
 
     [Fact]
