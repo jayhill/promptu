@@ -79,7 +79,7 @@ namespace ZachJohnson.Promptu.Itl.AbstractSyntaxTree
                 }
                 else
                 {
-                    if (this.LastArgumentNumber >= data.Arguments.Length)
+                    if (this.LastArgumentNumber > data.Arguments.Length)
                     {
                         if (this.defaultValue == null)
                         {

@@ -19,7 +19,7 @@ dotnet test Promptu.sln -c Release -p:Platform=x64
 
 Use `-p:Platform=ARM64` on an ARM64 host. The tests reference the compiled launcher and run without starting the UI. They cover command and function syntax, aliases, prefix suggestions, parameter matching, template substitution, and local profile data. File tests create their own temporary directories. They do not load your active profile, run commands, load plugins, or contact shared lists.
 
-`LegacyBehaviorTests` records known quirks separately so a future fix can deliberately change the corresponding expectations. Full desktop profile startup, sharing and synchronization are outside the suite.
+`RegressionTests` covers multi-character prefix matching and inclusive argument ranges. Full desktop profile startup, sharing and synchronization are outside the suite.
 
 ## Trying the new build with an existing setup
 

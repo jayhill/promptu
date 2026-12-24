@@ -56,7 +56,7 @@ namespace ZachJohnson.Promptu.Itl.AbstractSyntaxTree
                 }
                 else
                 {
-                    if (this.LastArgumentNumber >= data.Arguments.Length)
+                    if (this.LastArgumentNumber > data.Arguments.Length)
                     {
                         throw new NotEnoughArgumentsConversionException("Not enough arguments were supplied.");
                     }
