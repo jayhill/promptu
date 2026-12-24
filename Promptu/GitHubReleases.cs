@@ -4,11 +4,13 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Semver;
+using ZachJohnson.Promptu.Updates;
 
 namespace ZachJohnson.Promptu;
 
 internal sealed record PromptuRelease(string Tag, SemVersion Version)
 {
+    internal UpdateAsset Asset { get; init; }
     // Never pass a URL supplied by release metadata to the Windows shell.
     public string PageUrl => "https://github.com/jayhill/promptu/releases/tag/" + Uri.EscapeDataString(Tag);
 }
@@ -19,7 +21,7 @@ internal static class GitHubReleases
     private const int PageSize = 100;
 
     internal static async Task<PromptuRelease> FindUpdateAsync(HttpClient client, string currentVersion,
-        bool includePrereleases, CancellationToken cancellationToken = default)
+        bool includePrereleases, CancellationToken cancellationToken = default, string package = null)
     {
         var current = SemVersion.Parse(currentVersion);
         includePrereleases |= current.IsPrerelease;
@@ -47,7 +49,7 @@ internal static class GitHubReleases
                 if (!SemVersion.TryParse(tag.StartsWith('v') ? tag[1..] : tag, out var version)) continue;
                 if (!includePrereleases && (preview.GetBoolean() || version.IsPrerelease)) continue;
                 if (version.ComparePrecedenceTo(latest?.Version ?? current) > 0)
-                    latest = new PromptuRelease(tag, version);
+                    latest = new PromptuRelease(tag, version) { Asset = UpdateAsset.Find(item, tag, version.ToString(), package) };
             }
 
             if (json.RootElement.GetArrayLength() < PageSize) return latest;
