@@ -298,8 +298,7 @@ namespace ZachJohnson.Promptu.Collections
                 }
                 else
                 {
-                    char nextChar = chars[0];
-                    char originalChar = nextChar;
+                    char nextChar = chars[index];
 
                     bool containsInThisCasing = this.Children.ContainsKey(nextChar);
 
