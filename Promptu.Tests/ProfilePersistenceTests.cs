@@ -181,6 +181,21 @@ public class ProfilePersistenceTests : IDisposable
     }
 
     [Fact]
+    public void ValueListNotifiesBindingsOfChangesToSettingsAndItems()
+    {
+        var list = new ValueList();
+        var changes = new List<string>();
+        list.PropertyChanged += (_, args) => changes.Add(args.PropertyName);
+        list.UseItemTranslations = true;
+        list.UseItemTranslations = true;
+        list.Add(new ValueListItem("one"));
+        Assert.False(list.Remove("absent"));
+        list.RemoveAt(0);
+        list.Clear();
+        Assert.Equal(new[] { "UseItemTranslations", "Count", "Item[]", "Count", "Item[]" }, changes);
+    }
+
+    [Fact]
     public void ValueListsPreserveDisplayNamesAndTranslations()
     {
         var values = new ValueList(new Id(3), "Projects", true, true)

@@ -13,15 +13,16 @@ namespace ZachJohnson.Promptu.WpfUI.Dummy
             this.PromptContextMenu = new UIModel.UIContextMenu();
         }
 
-        public event EventHandler<KeyPressedEventArgs> KeyPressed;
+        // This placeholder never dispatches input; don't retain subscribers.
+        public event EventHandler<KeyPressedEventArgs> KeyPressed { add { } remove { } }
 
-        public event System.Windows.Forms.MouseEventHandler MouseWheel;
+        public event System.Windows.Forms.MouseEventHandler MouseWheel { add { } remove { } }
 
-        public event System.Windows.Forms.MouseEventHandler MouseDown;
+        public event System.Windows.Forms.MouseEventHandler MouseDown { add { } remove { } }
 
-        public event System.Windows.Forms.MouseEventHandler MouseUp;
+        public event System.Windows.Forms.MouseEventHandler MouseUp { add { } remove { } }
 
-        public event EventHandler LocationChanged;
+        public event EventHandler LocationChanged { add { } remove { } }
 
         public System.Drawing.Point Location
         {

@@ -11,7 +11,7 @@ namespace ZachJohnson.Promptu.WpfUI.Dummy
     {
         private UIContextMenu menu = new UIContextMenu();
 
-        public event ParameterlessVoid TimeToOpenPrompt;
+        public event ParameterlessVoid TimeToOpenPrompt { add { } remove { } }
 
         public string ToolTipText
         {
