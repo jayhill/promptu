@@ -27,11 +27,7 @@ namespace ZachJohnson.Promptu
     {
         private static ReleaseVersion currentPromptuVersion = new ReleaseVersion(Assembly.GetExecutingAssembly().GetName().Version.ToString());
         private static ReleaseVersion lastPluginApiChangeVersion = new ReleaseVersion("0.9.0.6");
-#if BETA
-        private static readonly ReleaseType currentReleaseType = ReleaseType.Beta;
-#else
-        private static readonly ReleaseType currentReleaseType = ReleaseType.Release;
-#endif
+        private static readonly ReleaseType currentReleaseType = AppVersion.Channel(AppVersion.Display);
         private static AssemblyCache assemblyCache;
         private static GuiManager guiManager;
         private static object exceptionPathToken = "path";

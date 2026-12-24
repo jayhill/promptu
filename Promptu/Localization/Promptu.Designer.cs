@@ -616,7 +616,7 @@ namespace ZachJohnson.Promptu.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Version {0}.{1}.{2}.{3}.
+        ///   Looks up a localized string similar to Version {0}.
         /// </summary>
         internal static string VersionFormat {
             get {

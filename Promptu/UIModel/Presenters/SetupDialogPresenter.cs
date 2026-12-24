@@ -10,7 +10,6 @@ using System.IO;
 using ZachJohnson.Promptu.SkinApi;
 using ZachJohnson.Promptu.PluginModel;
 using System.Security;
-using System.Reflection;
 using ZachJohnson.Promptu.FileFileSystem;
 using System.Globalization;
 using System.Timers;
@@ -226,14 +225,7 @@ namespace ZachJohnson.Promptu.UIModel.Presenters
 
             this.aboutPanel = InternalGlobals.GuiManager.ToolkitHost.Factory.ConstructAboutPanel();
             this.aboutPanel.CheckForUpdates.Text = Localization.UIResources.CheckForUpdatesText;
-            Version promptuVersion = Assembly.GetExecutingAssembly().GetName().Version;
-            this.aboutPanel.Version = String.Format(
-                CultureInfo.CurrentCulture, 
-                Localization.Promptu.VersionFormat,
-                promptuVersion.Major,
-                promptuVersion.Minor,
-                promptuVersion.Build,
-                promptuVersion.Revision);
+            this.aboutPanel.Version = String.Format(CultureInfo.CurrentCulture, Localization.Promptu.VersionFormat, AppVersion.Display);
 
             this.aboutPanel.WebsiteLinkText = "www.PromptuLauncher.com";
             this.aboutPanel.ReleaseType = InternalGlobals.CurrentReleaseType;
@@ -517,7 +509,7 @@ namespace ZachJohnson.Promptu.UIModel.Presenters
 
             updatesOptionsGeneralGroup.Add(this.checkForPreReleaseUpdates);
 
-            if (InternalGlobals.CurrentReleaseType == ReleaseType.Beta || InternalGlobals.CurrentReleaseType == ReleaseType.Alpha)
+            if (InternalGlobals.CurrentReleaseType != ReleaseType.Release)
             {
                 this.usingPreReleaseMessage = new OptionsTextEntry(
                     Localization.UIResources.PreReleaseUsingPreReleaseSupplement,
