@@ -88,7 +88,7 @@ namespace ZachJohnson.Promptu.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Promptu is up to date..
+        ///   Looks up a localized string similar to No newer release of Promptu is available on GitHub.
         /// </summary>
         internal static string AppUpToDate {
             get {
@@ -539,25 +539,6 @@ namespace ZachJohnson.Promptu.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to An update to Promptu is available.
-        ///Would you like Promptu to download and install it for you?.
-        /// </summary>
-        internal static string UpdateAvailableAskIfDownload {
-            get {
-                return ResourceManager.GetString("UpdateAvailableAskIfDownload", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to There was an error while attempting to download the update..
-        /// </summary>
-        internal static string UpdateDownloadError {
-            get {
-                return ResourceManager.GetString("UpdateDownloadError", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Downloaded {0} kB.
         /// </summary>
         internal static string UpdateDownloadProgressFormat {
@@ -576,33 +557,11 @@ namespace ZachJohnson.Promptu.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to There was an error while attempting to update Promptu..
-        /// </summary>
-        internal static string UpdateError {
-            get {
-                return ResourceManager.GetString("UpdateError", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Promptu could not successfully contact the web server to determine if there is an update. 
-        ///
-        ///Are you behind a proxy server?  Proxy settings can be configured in the Updates section under the Options tab in the Setup dialog.
-        ///
-        ///If this problem persists, you can manually download the latest version of Promptu at http://www.PromptuLauncher.com/ and install it over your current installation.  Your profile(s) (commands, etc) will not be overwritten..
+        ///   Looks up the message shown when the GitHub release check fails.
         /// </summary>
         internal static string UpdateErrorContactingWebServer {
             get {
                 return ResourceManager.GetString("UpdateErrorContactingWebServer", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Update successful.  Promptu will now restart..
-        /// </summary>
-        internal static string UpdateSuccessful {
-            get {
-                return ResourceManager.GetString("UpdateSuccessful", resourceCulture);
             }
         }
         

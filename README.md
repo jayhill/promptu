@@ -66,7 +66,11 @@ To prepare a release:
 3. With Promptu closed, try a **copy** of your existing `Profiles` and `Config` folders in a separate copy of the build. Check paths and sync destinations before going online. Test launching an executable with arguments and a working directory, a document, a folder, a shortcut and a URL. Check history, list switching and your customized skin after restarting.
 4. Add trusted plugins from `Common\Plugins` and any required external assemblies separately. Keep the new `Common\Promptu.WpfUI.dll`. Legacy .NET Framework plugins may need rebuilding, and native dependencies must match x64 or ARM64. Plugins and shared lists can run code in the launcher process.
 
-The built-in updater still uses the historical release feed. Avoid installing updates from it over this build.
+## Updating a portable installation
+
+Promptu checks [GitHub Releases](https://github.com/jayhill/promptu/releases) on startup and daily while running. You can also choose **Check for updates** in Setup. Stable builds skip prereleases unless you opt in under **Options → Updates**. Prerelease builds include both channels. Drafts are ignored. **Remind me later** pauses automatic prompts for seven days; manual checks still work.
+
+**View release on GitHub** opens the release page in your browser. Promptu does not install the ZIP or replace your files. Choose the same architecture and package type you use today. Extract the entire ZIP into a fresh, writable folder. Exit Promptu, back up the old folder and `%LOCALAPPDATA%\Promptu`, then copy your `Profiles`, `Config`, `AssemblyCache` and any local `Shared Lists` into the new folder. Preserve the new `Common` files and add only trusted custom dependencies. Check shared-list paths and startup shortcuts before switching. Keep the previous folder for rollback. Plugin updates use their own feeds.
 
 ## Background
 

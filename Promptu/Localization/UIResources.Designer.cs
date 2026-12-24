@@ -2439,11 +2439,11 @@ namespace ZachJohnson.Promptu.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to _Install now.
+        ///   Looks up a localized string similar to _View release on GitHub.
         /// </summary>
-        internal static string InstallNowButtonText {
+        internal static string ViewReleaseButtonText {
             get {
-                return ResourceManager.GetString("InstallNowButtonText", resourceCulture);
+                return ResourceManager.GetString("ViewReleaseButtonText", resourceCulture);
             }
         }
         
@@ -3203,7 +3203,7 @@ namespace ZachJohnson.Promptu.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Download pre-release updates.
+        ///   Looks up a localized string similar to Check for pre-release updates.
         /// </summary>
         internal static string PreReleaseUpdatesLabel {
             get {
@@ -4216,7 +4216,7 @@ namespace ZachJohnson.Promptu.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to An update to Promptu is available.
+        ///   Looks up a localized string similar to Promptu {0} is available.
         /// </summary>
         internal static string UpdateAvailableMainInstructions {
             get {
@@ -4225,7 +4225,7 @@ namespace ZachJohnson.Promptu.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Updates may include bugfixes, new features, and other improvements..
+        ///   Looks up instructions for downloading a portable release from GitHub.
         /// </summary>
         internal static string UpdateAvailableSupplement {
             get {

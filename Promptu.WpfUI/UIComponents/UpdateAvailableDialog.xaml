@@ -34,7 +34,7 @@
 					<ColumnDefinition Width="Auto"/>
 					<ColumnDefinition Width="Auto"/>
 				</Grid.ColumnDefinitions>
-				<local:WpfButton x:Name="installNowButton" Content="WpfButton" Margin="0" DialogResult="OK" IsDefault="True" MinWidth="75" MinHeight="23" d:LayoutOverrides="Width, Height" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="5,1" />
+                <local:WpfButton x:Name="viewReleaseButton" Content="WpfButton" Margin="0" DialogResult="OK" IsDefault="True" MinWidth="75" MinHeight="23" d:LayoutOverrides="Width, Height" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="5,1" />
 				<local:WpfButton x:Name="remindMeLaterButton" Content="WpfButton" Grid.Column="2" Margin="7,0,0,0" DialogResult="Cancel"  MinWidth="75" MinHeight="23" d:LayoutOverrides="Width, Height" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="5,1"/>
 			</Grid>
 		</Border>

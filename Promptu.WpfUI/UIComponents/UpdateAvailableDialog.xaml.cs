@@ -34,9 +34,9 @@ namespace ZachJohnson.Promptu.WpfUI.UIComponents
             set { this.supplementalInstuctions.Text = value; }
         }
 
-        public IButton InstallNow
+        public IButton ViewRelease
         {
-            get { return this.installNowButton; }
+            get { return this.viewReleaseButton; }
         }
 
         public IButton RemindMeLater
