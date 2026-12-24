@@ -10,17 +10,18 @@ namespace ZachJohnson.Promptu.WpfUI.Dummy
     {
         private List<object> images = new List<object>();
 
-        public event EventHandler SelectedIndexChanged;
+        // This placeholder has no UI events to dispatch.
+        public event EventHandler SelectedIndexChanged { add { } remove { } }
 
-        public event EventHandler UserInteractionFinished;
+        public event EventHandler UserInteractionFinished { add { } remove { } }
 
-        public event EventHandler VisibleChanged;
+        public event EventHandler VisibleChanged { add { } remove { } }
 
-        public event System.Windows.Forms.MouseEventHandler MouseDoubleClick;
+        public event System.Windows.Forms.MouseEventHandler MouseDoubleClick { add { } remove { } }
 
-        public event EventHandler DesiredIconSizeChanged;
+        public event EventHandler DesiredIconSizeChanged { add { } remove { } }
 
-        public event System.ComponentModel.CancelEventHandler SelectedItemContextMenuOpening;
+        public event System.ComponentModel.CancelEventHandler SelectedItemContextMenuOpening { add { } remove { } }
 
         public UIModel.UIContextMenu SelectedItemContextMenu
         {

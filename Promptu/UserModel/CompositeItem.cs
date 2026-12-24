@@ -1,11 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
-using System.ComponentModel;
 
 namespace ZachJohnson.Promptu.UserModel
 {
-    internal class CompositeItem<TItem, TList> : INotifyPropertyChanged
+    internal class CompositeItem<TItem, TList>
     {
         private TItem item;
         private TList listFrom;
@@ -34,7 +33,5 @@ namespace ZachJohnson.Promptu.UserModel
         {
             get { return this.listFrom; }
         }
-
-        public event PropertyChangedEventHandler PropertyChanged;
     }
 }

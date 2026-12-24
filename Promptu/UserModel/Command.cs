@@ -21,7 +21,7 @@ using System.IO.Extensions;
 
 namespace ZachJohnson.Promptu.UserModel
 {
-    internal class Command : IDiffable, INamed, INotifyPropertyChanged
+    internal class Command : IDiffable, INamed
     {
         private static readonly List<char> invalidPathChars = new List<char>(Path.GetInvalidFileNameChars());
         private static readonly ReadOnlyCollection<char> illegalNameChars = new List<char>(new char[] { '\\', '/', '(', ')', '"', '&', ' ' }).AsReadOnly();
@@ -1446,8 +1446,6 @@ namespace ZachJohnson.Promptu.UserModel
         {
             return String.Format(CultureInfo.InvariantCulture, "{0}:{1}", listFrom.FolderName, command.Id);
         }
-
-        public event PropertyChangedEventHandler PropertyChanged;
 
         public override string ToString()
         {

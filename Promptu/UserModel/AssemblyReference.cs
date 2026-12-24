@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Text;
 using System.Reflection;
 using System.IO;
@@ -9,12 +10,11 @@ using ZachJohnson.Promptu.UserModel.Differencing;
 using System.IO.Extensions;
 using ZachJohnson.Promptu.AssemblyCaching;
 using ZachJohnson.Promptu.UIModel;
-using System.ComponentModel;
 using ZachJohnson.Promptu.UserModel.Collections;
 
 namespace ZachJohnson.Promptu.UserModel
 {
-    internal class AssemblyReference : IDiffable, INotifyPropertyChanged
+    internal class AssemblyReference : IDiffable
     {
         internal const string XmlAlias = "assemblyreference";
         private FileSystemFile filepath;
@@ -661,7 +661,5 @@ namespace ZachJohnson.Promptu.UserModel
                 handler(this, e);
             }
         }
-
-        public event PropertyChangedEventHandler PropertyChanged;
     }
 }

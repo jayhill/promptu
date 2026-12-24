@@ -63,7 +63,12 @@ namespace ZachJohnson.Promptu.UserModel
         internal string Name
         {
             get { return this.name; }
-            set { this.name = value; }
+            set
+            {
+                if (name == value) return;
+                name = value;
+                NotifyChanged(nameof(Name));
+            }
         }
 
         internal ItemInfo GetItemInfo()
@@ -117,7 +122,12 @@ namespace ZachJohnson.Promptu.UserModel
         public bool UseNamespaceInterpretation
         {
             get { return this.useNamespaceInterpretation; }
-            internal set { this.useNamespaceInterpretation = value; }
+            internal set
+            {
+                if (useNamespaceInterpretation == value) return;
+                useNamespaceInterpretation = value;
+                NotifyChanged(nameof(UseNamespaceInterpretation));
+            }
         }
 
         /// <summary>
@@ -127,7 +137,12 @@ namespace ZachJohnson.Promptu.UserModel
         public bool UseItemTranslations
         {
             get { return this.useItemTranslations; }
-            internal set { this.useItemTranslations = value; }
+            internal set
+            {
+                if (useItemTranslations == value) return;
+                useItemTranslations = value;
+                NotifyChanged(nameof(UseItemTranslations));
+            }
         }
 
         string IHasNonIdIdentifier.GetFormattedIdentifier()
@@ -178,6 +193,8 @@ namespace ZachJohnson.Promptu.UserModel
             {
                 throw new ArgumentException("The specified ValueListItem's value is already present in the ValueList.");
             }
+
+            NotifyItemsChanged();
         }
 
         internal void Insert(int index, ValueListItem valueListItem)
@@ -195,6 +212,8 @@ namespace ZachJohnson.Promptu.UserModel
             {
                 throw new ArgumentException("The specified ValueListItem's value is already present in the ValueList.");
             }
+
+            NotifyItemsChanged();
         }
 
         /// <summary>
@@ -202,7 +221,9 @@ namespace ZachJohnson.Promptu.UserModel
         /// </summary>
         public void Clear()
         {
+            if (Count == 0) return;
             this.collection.Clear();
+            NotifyItemsChanged();
         }
 
         /// <summary>
@@ -217,7 +238,9 @@ namespace ZachJohnson.Promptu.UserModel
                 throw new ArgumentNullException("value");
             }
 
-            return this.collection.Remove(value);
+            if (!collection.Remove(value)) return false;
+            NotifyItemsChanged();
+            return true;
         }
 
         /// <summary>
@@ -298,6 +321,7 @@ namespace ZachJohnson.Promptu.UserModel
         public void Sort()
         {
             this.collection.SortKeys();
+            NotifyChanged("Item[]");
         }
 
         /// <summary>
@@ -332,7 +356,7 @@ namespace ZachJohnson.Promptu.UserModel
         /// <param name="index">The index.</param>
         public void RemoveAt(int index)
         {
-            this.collection.Remove(this.collection.Keys[index]);
+            Remove(collection.Keys[index]);
         }
 
         /// <summary>
@@ -593,5 +617,14 @@ namespace ZachJohnson.Promptu.UserModel
         }
 
         public event PropertyChangedEventHandler PropertyChanged;
+
+        private void NotifyItemsChanged()
+        {
+            NotifyChanged(nameof(Count));
+            NotifyChanged("Item[]");
+        }
+
+        private void NotifyChanged(string property) =>
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(property));
     }
 }

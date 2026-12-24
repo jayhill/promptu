@@ -12,11 +12,10 @@ using System.Extensions;
 using System.IO;
 using ZachJohnson.Promptu.Itl.AbstractSyntaxTree;
 using ZachJohnson.Promptu.UIModel;
-using System.ComponentModel;
 
 namespace ZachJohnson.Promptu.UserModel
 {
-    class Function : IDiffable, INotifyPropertyChanged
+    class Function : IDiffable
     {
         internal const string XmlAlias = "function";
         private string name;
@@ -1390,8 +1389,6 @@ namespace ZachJohnson.Promptu.UserModel
 
             return String.Format(CultureInfo.CurrentCulture, "({0})", parameterPartOfSignature.ToString());
         }
-
-        public event PropertyChangedEventHandler PropertyChanged;
 
         public override string ToString()
         {

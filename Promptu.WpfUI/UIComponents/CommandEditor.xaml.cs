@@ -35,7 +35,6 @@ namespace ZachJohnson.Promptu.WpfUI.UIComponents
         private bool? parameterVisibilityState;
         private bool isDragInProgress;
         private ParameterlessVoid restartPromptu;
-        private bool lastWasWorkingDirectory;
         private CustomTimer dragLeaveTimer;
         private DragArea previousDragArea;
         //private bool allowClosing;
@@ -467,7 +466,6 @@ namespace ZachJohnson.Promptu.WpfUI.UIComponents
                     {
                         this.guessWorkingDirectory.IsChecked = false;
                         this.workingDirectory.Text = files[0];
-                        this.lastWasWorkingDirectory = false;
                     }
                     else
                     {
@@ -518,7 +516,6 @@ namespace ZachJohnson.Promptu.WpfUI.UIComponents
                 //{
                 //    this.workingDirectory.Text = this.originalWorkingDirectory;
                 //    this.guessWorkingDirectory.IsChecked = this.originalGuessWorkingDirectory;
-                //    this.lastWasWorkingDirectory = false;
                 //}
                 //else
                 //{

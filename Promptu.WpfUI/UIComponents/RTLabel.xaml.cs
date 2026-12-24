@@ -134,10 +134,7 @@ namespace ZachJohnson.Promptu.WpfUI.UIComponents
                         Image wpfImage = new Image();
                         wpfImage.Source = imageSourceWithPadding.ImageSource;
 
-                        if (imageSourceWithPadding.Padding != null)
-                        {
-                            wpfImage.Margin = imageSourceWithPadding.Padding;
-                        }
+                        wpfImage.Margin = imageSourceWithPadding.Padding;
 
                         DockPanel.SetDock(wpfImage, Dock.Left);
                         wpfImage.MaxHeight = wpfImage.Source.Height;

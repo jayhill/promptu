@@ -19,7 +19,7 @@ namespace ZachJohnson.Promptu.WpfUI.Dummy
                 new NativeUICollectionBinding<IGenericMenuItem>.RemoveMethod(this.RemoveItem));
         }
 
-        public event EventHandler Click;
+        public event EventHandler Click { add { } remove { } }
 
         public string Text
         {
