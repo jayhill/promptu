@@ -4,7 +4,6 @@ using System.Text;
 
 namespace ZachJohnson.Promptu.UserModel
 {
-    [global::System.Serializable]
     internal class SelfReferencingCommandException : Exception
     {
         private string commandName;
@@ -23,13 +22,6 @@ namespace ZachJohnson.Promptu.UserModel
 
         public SelfReferencingCommandException(string message, Exception inner)
             : base(message, inner)
-        {
-        }
-
-        protected SelfReferencingCommandException(
-          System.Runtime.Serialization.SerializationInfo info,
-          System.Runtime.Serialization.StreamingContext context)
-            : base(info, context)
         {
         }
 

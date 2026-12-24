@@ -16,7 +16,6 @@ namespace ZachJohnson.Promptu.FileFileSystem
 {
     using System;
 
-    [global::System.Serializable]
     internal class InvalidDirectoryHeaderException : FileFileSystemException
     {
         public InvalidDirectoryHeaderException()
@@ -30,13 +29,6 @@ namespace ZachJohnson.Promptu.FileFileSystem
 
         public InvalidDirectoryHeaderException(string message, Exception inner)
             : base(message, inner)
-        {
-        }
-
-        protected InvalidDirectoryHeaderException(
-          System.Runtime.Serialization.SerializationInfo info,
-          System.Runtime.Serialization.StreamingContext context)
-            : base(info, context)
         {
         }
     }

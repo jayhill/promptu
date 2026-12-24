@@ -16,7 +16,6 @@ namespace ZachJohnson.Promptu.Itl.AbstractSyntaxTree
 {
     using System;
 
-    [global::System.Serializable]
     internal class NotEnoughArgumentsConversionException : ConversionException
     {
         public NotEnoughArgumentsConversionException()
@@ -30,13 +29,6 @@ namespace ZachJohnson.Promptu.Itl.AbstractSyntaxTree
 
         public NotEnoughArgumentsConversionException(string message, Exception inner)
             : base(message, inner)
-        {
-        }
-
-        protected NotEnoughArgumentsConversionException(
-          System.Runtime.Serialization.SerializationInfo info,
-          System.Runtime.Serialization.StreamingContext context)
-            : base(info, context)
         {
         }
     }
