@@ -795,12 +795,21 @@
       <_WpfProperties>Configuration=$(Configuration);Platform=$(Platform);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=$(SelfContained)</_WpfProperties>
     </PropertyGroup>
     <MSBuild Projects="$(_WpfProject)" Targets="Restore" Condition="'$(NoBuild)' != 'true'"
+             RemoveProperties="PublishProfile;PublishSingleFile;PublishProfileFullPath"
              Properties="$(_WpfProperties);RestoreRecursive=false" />
     <MSBuild Projects="$(_WpfProject)" Targets="Build" Condition="'$(NoBuild)' != 'true'"
+             RemoveProperties="PublishProfile;PublishSingleFile;PublishProfileFullPath"
              Properties="$(_WpfProperties);BuildProjectReferences=false" />
     <ItemGroup>
       <ResolvedFileToPublish Include="$(TargetDir)Common/Promptu.WpfUI.dll"
+                             ExcludeFromSingleFile="true"
                              RelativePath="Common/Promptu.WpfUI.dll" CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="$(TargetDir)Common/Promptu.WpfUI.pdb" Condition="'$(Configuration)' == 'Debug'"
+                             RelativePath="Common/Promptu.WpfUI.pdb" CopyToPublishDirectory="PreserveNewest" />
+      <!-- Cecil needs a physical API surface when Promptu.dll is bundled. -->
+      <ResolvedFileToPublish Include="$(TargetRefPath)" Condition="'$(PublishSingleFile)' == 'true'"
+                             ExcludeFromSingleFile="true" RelativePath="Common/ref/Promptu.dll"
+                             CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
   </Target>
 </Project>

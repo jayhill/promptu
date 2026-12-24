@@ -15,6 +15,7 @@
 namespace ZachJohnson.Promptu.PluginModel.Internals
 {
     using System;
+    using System.IO;
     using Mono.Cecil;
     using Mono.Cecil.Cil;
 
@@ -22,7 +23,15 @@ namespace ZachJohnson.Promptu.PluginModel.Internals
     {
         public static bool PluginAssemblyIsCompatible(FileSystemFile assemblyFile, string traceCategory)
         {
-            using var promptu = AssemblyDefinition.ReadAssembly(typeof(CompatibilityAnalyzer).Assembly.Location);
+            // Bundled assemblies have no physical Location. Only inspect the
+            // reference assembly with Cecil; never load it as executable code.
+            string path = Path.Combine(AppContext.BaseDirectory, "Promptu.dll");
+            if (!File.Exists(path))
+            {
+                path = Path.Combine(AppContext.BaseDirectory, "Common", "ref", "Promptu.dll");
+            }
+
+            using var promptu = AssemblyDefinition.ReadAssembly(path);
             using var promptuResolver = new PromptuAssemblyResolver(promptu);
 
             ReaderParameters pluginParameters = new ReaderParameters();

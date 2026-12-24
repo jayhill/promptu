@@ -7,6 +7,15 @@ namespace ZachJohnson.Promptu.Tests;
 
 public class SubstitutionTests
 {
+    [Fact]
+    public void DriveUsesTheApplicationDirectoryForBundledAndLooseBuilds()
+    {
+        string root = Path.GetPathRoot(AppContext.BaseDirectory);
+        var command = Create(arguments: @"$drive$\Tools\editor.exe");
+        Assert.Equal(root.TrimEnd(Path.DirectorySeparatorChar) + @"\Tools\editor.exe",
+            command.GetSubstitutedArguments(WithArguments()));
+    }
+
     [Theory]
     [InlineData("", "")]
     [InlineData("literal only", "literal only")]

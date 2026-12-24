@@ -48,7 +48,7 @@ namespace System.Extensions
                     switch (split[i].ToUpperInvariant())
                     {
                         case "DRIVE":
-                            string drive = System.IO.Path.GetPathRoot(System.Reflection.Assembly.GetEntryAssembly().Location);
+                            string drive = System.IO.Path.GetPathRoot(AppContext.BaseDirectory);
                             if (drive.Length > 0 && drive[drive.Length - 1] == System.IO.Path.DirectorySeparatorChar)
                             {
                                 drive = drive.Substring(0, drive.Length - 1);
