@@ -127,7 +127,7 @@
     <value>Promptu</value>
   </data>
   <data name="AppUpToDate" xml:space="preserve">
-    <value>Promptu is up to date.</value>
+    <value>No newer release of Promptu is available on GitHub.</value>
   </data>
   <data name="AssemblyReferenceAlreadyExistsMessage" xml:space="preserve">
     <value>Error: An assembly reference with that name already exists in the selected list.  Please choose another name.</value>
@@ -283,31 +283,14 @@ The Promptu team</value>
   <data name="UnmanagedUnhandledMainInstructions" xml:space="preserve">
     <value>An unknown error occurred and Promptu will have to close</value>
   </data>
-  <data name="UpdateAvailableAskIfDownload" xml:space="preserve">
-    <value>An update to Promptu is available.
-Would you like Promptu to download and install it for you?</value>
-  </data>
-  <data name="UpdateDownloadError" xml:space="preserve">
-    <value>There was an error while attempting to download the update.</value>
-  </data>
   <data name="UpdateDownloadProgressFormat" xml:space="preserve">
     <value>Downloaded {0} kB</value>
   </data>
   <data name="UpdateDownloadProgressFormatWithTotalLength" xml:space="preserve">
     <value>Downloaded {0} of [1] kB</value>
   </data>
-  <data name="UpdateError" xml:space="preserve">
-    <value>There was an error while attempting to update Promptu.</value>
-  </data>
   <data name="UpdateErrorContactingWebServer" xml:space="preserve">
-    <value>Promptu could not successfully contact the web server to determine if there is an update. 
-
-Are you behind a proxy server?  Proxy settings can be configured in the Updates section under the Options tab in the Setup dialog.
-
-If this problem persists, you can manually download the latest version of Promptu at http://www.PromptuLauncher.com/ and install it over your current installation.  Your profile(s) (commands, etc) will not be overwritten.</value>
-  </data>
-  <data name="UpdateSuccessful" xml:space="preserve">
-    <value>Update successful.  Promptu will now restart.</value>
+    <value>Promptu couldn’t check GitHub for updates. Try again later, check your proxy settings, or visit https://github.com/jayhill/promptu/releases.</value>
   </data>
   <data name="ValueListAlreadyExistsMessage" xml:space="preserve">
     <value>Error: A value list with that name already exists.</value>

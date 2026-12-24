@@ -810,9 +810,9 @@ namespace ZachJohnson.Promptu
                 }
             }
 
-            if (Updater.FirstCheckHasRun && (DateTime.Now - Updater.LastUpdateCheckTime).TotalHours > 24)
+            if (Updater.AutomaticCheckDue)
             {
-                Updater.CheckForUpdate(true);
+                _ = Updater.CheckForUpdateAsync(automatic: true);
                 CurrentProfile.UpdateAllCachedIconsAsync(false);
             }
         }
