@@ -49,14 +49,15 @@ Use `-p:Platform=ARM64` on an ARM64 host. The tests reference the compiled launc
 
 ## CI and releases
 
-**Windows CI** builds the solution and runs the tests on Windows x64 and ARM64 for pull requests, pushes to `main`, and manual runs. It also publishes Compact and Standalone packages and checks the architecture of the launcher, WPF library, and key dependencies. Test reports are available as TRX artifacts for seven days.
+**Windows CI** builds the solution, runs the tests and validates Compact and Standalone packages on Windows x64 and ARM64. It runs when a PR is opened, updated or reopened, and on demand. Test reports are available as TRX artifacts for seven days. Require the two **Build and test** checks and **Validate release version** in branch protection for `main`. The version check skips ordinary PRs. Ordinary merges do not repeat CI.
 
 To prepare a release:
 
-1. Update `AssemblyVersion` and `AssemblyFileVersion` together in `Promptu/Properties/AssemblyInfo.cs` and merge the change into `main`. The workflow reads the four-part assembly version from the binaries and prefixes it with `v` for the tag. Each release needs a unique version.
-2. In **Actions → Draft Windows release → Run workflow**, select `main`. Leave **Mark as a pre-release** checked for beta builds.
-3. The workflow runs Windows CI for that commit. When both architectures pass, it checks the four ZIPs and creates a draft with GitHub-generated release notes and `SHA256SUMS.txt`. No release is published automatically.
-4. Review the notes and test the extracted packages in fresh folders before publishing the draft. Check startup, tray interactions, hotkeys and the calculator. Release ZIPs are unsigned.
+1. Open a PR from a `release/` branch in this repository, for example `release/1.1.0`, targeting `main`. Increase `<Version>` in `Promptu/Promptu.csproj`. Use `major.minor.patch` with an optional prerelease suffix such as `1.1.0-rc.1`. The SDK generates numeric assembly and file versions (`1.1.0.0`) and keeps the full string for About, ZIPs and the GitHub tag (`v1.1.0-rc.1`). A suffix marks the draft as a prerelease.
+2. Merge the PR. **Draft Windows release** verifies the version increase, packages the merged commit for both architectures and attaches the four ZIPs and `SHA256SUMS.txt` to a draft. It does not rerun the tests.
+3. Open the draft under **Releases** on GitHub and edit the generated notes directly. Test the extracted packages in fresh folders, including startup, tray interactions, hotkeys and the calculator. Release ZIPs are unsigned. Publish the draft manually when ready.
+
+**First release or rebuilding an unpublished draft:** Merge any fixes into `main` via an ordinary PR. Save any edits made only on GitHub, discard the old unpublished draft if present, then select **Actions → Draft Windows release → Run workflow → main**. The manual run uses the current version without requiring another bump. Existing tags and drafts block creation. Once a version has been published, bump it for the next release.
 
 ## Trying the new build with an existing setup
 

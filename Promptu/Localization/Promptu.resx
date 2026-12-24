@@ -313,6 +313,6 @@ If this problem persists, you can manually download the latest version of Prompt
     <value>Error: A value list with that name already exists.</value>
   </data>
   <data name="VersionFormat" xml:space="preserve">
-    <value>Version {0}.{1}.{2}.{3}</value>
+    <value>Version {0}</value>
   </data>
 </root>

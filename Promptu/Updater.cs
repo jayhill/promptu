@@ -4,7 +4,6 @@ using System.Text;
 using System.Net;
 using System.IO;
 using System.Xml;
-using System.Reflection;
 using System.Windows.Forms;
 using ZachJohnson.Promptu.FileFileSystem;
 using System.IO.Extensions;
@@ -155,16 +154,7 @@ namespace ZachJohnson.Promptu
             {
                 StringBuilder userAgent = new StringBuilder();
 
-                userAgent.AppendFormat("Promptu/{0}", Assembly.GetExecutingAssembly().GetName().Version);
-
-                if (InternalGlobals.CurrentReleaseType == ReleaseType.Beta)
-                {
-                    userAgent.AppendFormat("b");
-                }
-                else if (InternalGlobals.CurrentReleaseType == ReleaseType.Alpha)
-                {
-                    userAgent.AppendFormat("a");
-                }
+                userAgent.AppendFormat("Promptu/{0}", AppVersion.Display);
 
 #if DEBUG
                 userAgent.Append(" (dev)");
@@ -179,16 +169,7 @@ namespace ZachJohnson.Promptu
             {
                 StringBuilder userAgent = new StringBuilder();
 
-                userAgent.AppendFormat("Promptu/{0}", Assembly.GetExecutingAssembly().GetName().Version);
-
-                if (InternalGlobals.CurrentReleaseType == ReleaseType.Beta)
-                {
-                    userAgent.AppendFormat("b");
-                }
-                else if (InternalGlobals.CurrentReleaseType == ReleaseType.Alpha)
-                {
-                    userAgent.AppendFormat("a");
-                }
+                userAgent.AppendFormat("Promptu/{0}", AppVersion.Display);
 
                 userAgent.Append(" (+http://www.promptulauncher.com/webmasters.php)");
                 return userAgent.ToString();
