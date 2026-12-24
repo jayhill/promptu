@@ -250,6 +250,10 @@ namespace ZachJohnson.Promptu.PluginModel
             }
         }
 
+        internal static bool IsRetiredPlugin(string id) =>
+            string.Equals(id, "http://promptulauncher.com/plugins/calculator", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(id, "http://promptulauncher.com/plugins/notes", StringComparison.OrdinalIgnoreCase);
+
         public static PromptuPlugin FromFolder(FileSystemDirectory folder)
         {
             FileSystemFile pluginMainfest = ((FileSystemDirectory)folder) + "plugin.xml";
@@ -317,6 +321,9 @@ namespace ZachJohnson.Promptu.PluginModel
                                     break;
                             }
                         }
+
+                        // Old portable installs can still contain the former bundled plugins.
+                        if (IsRetiredPlugin(id)) return null;
 
                         foreach (XmlNode node in root.ChildNodes)
                         {

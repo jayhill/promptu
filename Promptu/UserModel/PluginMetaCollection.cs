@@ -220,7 +220,7 @@ namespace ZachJohnson.Promptu.UserModel
                             {
                                 if (!ids.Contains(attribute.Value))
                                 {
-                                    ids.Add(attribute.Value);
+                                    if (!PromptuPlugin.IsRetiredPlugin(attribute.Value)) ids.Add(attribute.Value);
                                 }
                             }
                         }

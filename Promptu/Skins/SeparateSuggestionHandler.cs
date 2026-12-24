@@ -5,6 +5,7 @@ using System.Windows.Forms;
 using System.ComponentModel;
 using System.Drawing;
 using System.Diagnostics;
+using ZachJohnson.Promptu.Calculator;
 using ZachJohnson.Promptu.Collections;
 //using ZachJohnson.Promptu.DynamicEntryModel;
 using System.IO;
@@ -1815,6 +1816,8 @@ namespace ZachJohnson.Promptu.Skins
 
             private bool ShowSuggester()
             {
+                if (PromptCalculator.Handles(Prompt.Text)) return false;
+
                 //ExceptionLogger.LogCurrentThreadStack("nothing");
                 this.ignoreActivationLost = true;
                 this.Suggester.EnsureCreated();
@@ -2230,27 +2233,6 @@ namespace ZachJohnson.Promptu.Skins
             {
                 this.ResetSuggestion();
 
-                
-
-                //if (execute.StartsWith("="))
-                //{
-                //    try
-                //    {
-                //        string newText = "=" + Calculator.RegexCalc.Evaluate(execute.Substring(1)).ToString("F15").TrimEnd('0');
-                //        if (newText.EndsWith("."))
-                //        {
-                //            newText = newText.Substring(0, newText.Length - 1);
-                //        }
-
-                //        this.Prompt.Text = newText;
-                //        this.Prompt.SelectionStart = newText.Length;
-                //    }
-                //    catch (ConversionException ex)
-                //    {
-                //        MessageBoxProvider.GiveError(ex.Message, this, this.Suggester, 1);
-                //    }
-                //}
-                //else
                 if (PromptuHookManager.RaiseCommandExecuting(execute, mode) != HookAction.Return)
                 {
                     this.Prompt.Text = String.Empty;
@@ -2268,6 +2250,26 @@ namespace ZachJohnson.Promptu.Skins
 
             private bool ExecuteCurrent(bool ctrlKeyPressed, bool shiftKeyPressed, bool force)
             {
+                // Handle calculations before accepting suggestions or dispatching commands.
+                if (PromptCalculator.Handles(Prompt.Text))
+                {
+                    ResetAll();
+                    HideAndDestroyMainInfoBox();
+                    try
+                    {
+                        string result = PromptCalculator.Evaluate(Prompt.Text);
+                        Prompt.Text = result;
+                        Prompt.SelectionStart = result.Length;
+                        Prompt.SelectionLength = 0;
+                    }
+                    catch (ConversionException error)
+                    {
+                        promptHandler.GiveContextualError(error.Message);
+                    }
+
+                    return true;
+                }
+
                 ExecuteMode mode = ExecuteMode.Default;
 
                 if (ctrlKeyPressed)
@@ -3889,6 +3891,13 @@ namespace ZachJohnson.Promptu.Skins
 
             private void UpdateFilter(bool showSuggesterIfHidden)
             {
+                if (PromptCalculator.Handles(Prompt.Text))
+                {
+                    ResetSuggestion();
+                    HideAndDestroyMainInfoBox();
+                    return;
+                }
+
                 this.beginningOfSuggestionArea = SuggestionUtilities.GetStartOfCurrentLevel(this.Prompt.Text, this.Prompt.SelectionStart);
                 string whatShouldBeFilter = this.GetWhatFilterShouldBe();
 
@@ -3973,6 +3982,8 @@ namespace ZachJohnson.Promptu.Skins
 
             private void MakeSuggestion(bool doNotShowSuggester)
             {
+                if (PromptCalculator.Handles(Prompt.Text)) return;
+
                 string textAtSuggestion = this.PromptSuggestionAreaText;
 
                 if (!this.Suggester.Visible && !doNotShowSuggester)

@@ -224,20 +224,6 @@ namespace ZachJohnson.Promptu.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to &lt;Plugins&gt;
-        ///  &lt;Plugin id=&quot;http://promptulauncher.com/plugins/calculator&quot;&gt;
-        ///  &lt;/Plugin&gt;
-        ///  &lt;Plugin id=&quot;http://promptulauncher.com/plugins/notes&quot;&gt;
-        ///  &lt;/Plugin&gt;
-        ///&lt;/Plugins&gt;.
-        /// </summary>
-        internal static string DefaultPluginXml {
-            get {
-                return ResourceManager.GetString("DefaultPluginXml", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to The default skin used by Promptu..
         /// </summary>
         internal static string DefaultSkinDescription {
@@ -519,15 +505,6 @@ namespace ZachJohnson.Promptu.Localization {
         internal static string UnableToLoadHotkeyMessage {
             get {
                 return ResourceManager.GetString("UnableToLoadHotkeyMessage", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to The Notes hotkey key could not be loaded. Defaulted back to &apos;J&apos;..
-        /// </summary>
-        internal static string UnableToLoadNotesHotkeyMessage {
-            get {
-                return ResourceManager.GetString("UnableToLoadNotesHotkeyMessage", resourceCulture);
             }
         }
         

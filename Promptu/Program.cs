@@ -32,7 +32,6 @@ namespace ZachJohnson.Promptu
         [STAThread]
         static void Main(string[] args)
         {
-            //double result = Calculator.RegexCalc.Evaluate("sin(pi)");
             //string test = SuggestionUtilities.ReplaceCommandParameter("this \"is\" \"a\" \"test\" ", 2, "\"test\"", "&?;");
             //string replaced = "test%appdata2%appdata".ExpandEnvironmentVariables();
             //StringExtensions.TestBreakApart();
@@ -546,24 +545,6 @@ namespace ZachJohnson.Promptu
 
                 if (oldVersion != null)
                 {
-                    if (oldVersion.Major == 0 && oldVersion.Minor < 9)
-                    {
-                        FileSystemFile pluginsFile = InternalGlobals.CurrentProfile.Directory + "Plugins.xml";
-                        //try
-                        //{
-                            pluginsFile.WriteAllText(Localization.Promptu.DefaultPluginXml);
-                        //}
-                        //catch (IOException)
-                        //{
-                        //}
-                        //    if (InternalGlobals.RunningOS == OS.Windows)
-                        //    {
-                        //        //PromptuUpgradeWelcomeDialog welcomeDialog = new PromptuUpgradeWelcomeDialog();
-                        //        //welcomeDialog.ShowDialog();
-
-                        //    }
-                    }
-
                     InternalGlobals.CurrentProfile.PluginMeta.LoadIds();
                     Updater.CheckForPluginUpdates(false, true);
 
