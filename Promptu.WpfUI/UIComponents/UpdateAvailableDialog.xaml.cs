@@ -34,6 +34,8 @@ namespace ZachJohnson.Promptu.WpfUI.UIComponents
             set { this.supplementalInstuctions.Text = value; }
         }
 
+        public IButton Download => this.downloadButton;
+
         public IButton ViewRelease
         {
             get { return this.viewReleaseButton; }

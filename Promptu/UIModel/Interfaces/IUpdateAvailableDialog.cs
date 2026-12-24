@@ -12,6 +12,8 @@ namespace ZachJohnson.Promptu.UIModel.Interfaces
 
         IButton ViewRelease { get; }
 
+        IButton Download { get; }
+
         IButton RemindMeLater { get; }
 
         //ICommandLink IgnoreThisUpdate { get; }

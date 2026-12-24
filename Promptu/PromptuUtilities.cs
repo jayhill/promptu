@@ -10,9 +10,14 @@ namespace ZachJohnson.Promptu
     {
         public static void ExitApplication()
         {
+            PrepareForExit();
+            InternalGlobals.GuiManager.ToolkitHost.ExitApplication();
+        }
+
+        internal static void PrepareForExit()
+        {
             InternalGlobals.CurrentProfile.SkinsSettings.TrySerialize(InternalGlobals.CurrentSkinInstance, InternalGlobals.CurrentSkin.Id);
             InternalGlobals.TryResaveAndAlertUser();
-            InternalGlobals.GuiManager.ToolkitHost.ExitApplication();
         }
 
         public static string SanitizeContactLink(string link)
