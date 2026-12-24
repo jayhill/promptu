@@ -38,6 +38,7 @@ using System.Runtime.InteropServices;
 
 //[assembly: InternalsVisibleTo("Promptu.WinformsUI")]
 [assembly: InternalsVisibleTo("Promptu.WpfUI")]
+[assembly: InternalsVisibleTo("Promptu.Tests")]
 [assembly: InternalsVisibleTo("Promptu.VoiceRecognition")]
 
 #if DEBUG

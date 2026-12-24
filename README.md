@@ -11,6 +11,16 @@ dotnet build Promptu.sln -c Release -p:Platform=ARM64
 
 The default platform is x64. Copy the entire `Promptu/bin/Release/net10.0-windows/win-x64/` or `win-arm64/` directory to a writable folder on Windows. Install the matching **.NET 10 Desktop Runtime** and run `Promptu.exe`. Building or publishing the launcher project alone omits `Common/Promptu.WpfUI.dll`.
 
+## Running the core tests
+
+```powershell
+dotnet test Promptu.sln -c Release -p:Platform=x64
+```
+
+Use `-p:Platform=ARM64` on an ARM64 host. The tests reference the compiled launcher and run without starting the UI. They cover command and function syntax, aliases, prefix suggestions, parameter matching, template substitution, and local profile data. File tests create their own temporary directories. They do not load your active profile, run commands, load plugins, or contact shared lists.
+
+`LegacyBehaviorTests` records known quirks separately so a future fix can deliberately change the corresponding expectations. Full desktop profile startup, sharing and synchronization are outside the suite.
+
 ## Trying the new build with an existing setup
 
 1. Exit Promptu and back up its installation folder and `%LOCALAPPDATA%\Promptu`. Keep the original installation intact. For an isolated test use a separate Windows account or VM, initially offline: the profile cookie and startup shortcut are per-user, and lists can sync automatically.
