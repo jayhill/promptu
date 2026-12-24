@@ -18,6 +18,7 @@
     <Compile Include="AssemblyCaching\CachedAssemblyCollection.cs" />
     <Compile Include="AssemblyCaching\CachedAssemblyNotFoundException.cs" />
     <Compile Include="BackgroundWorkQueue.cs" />
+    <Compile Include="Calculator\PromptCalculator.cs" />
     <Compile Include="Collections\CaseSensitivity.cs" />
     <Compile Include="Collections\FailedToSaveFileCollection.cs" />
     <Compile Include="Collections\IHasCount.cs" />
@@ -419,7 +420,6 @@
     <Compile Include="UserModel\CommandParameterHistory.cs" />
     <Compile Include="UserModel\CommandParameterMetaInfo.cs" />
     <Compile Include="UserModel\CommandValidation.cs" />
-    <Compile Include="UserModel\Configuration\NotesSettings.cs" />
     <Compile Include="UserModel\Differencing\IChangeResolver.cs" />
     <Compile Include="UserModel\Differencing\ValueListAutoChangeResolver.cs" />
     <Compile Include="UserModel\Differencing\ValueListChangeFinder.cs" />

@@ -172,14 +172,6 @@
   <data name="CouldNotVisitDotNet4Download" xml:space="preserve">
     <value>An error occured while attempting to take you to the .NET 4 download page.  Please manually visit "www.promptulauncher.com/get-dotnet".</value>
   </data>
-  <data name="DefaultPluginXml" xml:space="preserve">
-    <value>&lt;Plugins&gt;
-  &lt;Plugin id="http://promptulauncher.com/plugins/calculator"&gt;
-  &lt;/Plugin&gt;
-  &lt;Plugin id="http://promptulauncher.com/plugins/notes"&gt;
-  &lt;/Plugin&gt;
-&lt;/Plugins&gt;</value>
-  </data>
   <data name="DefaultSkinDescription" xml:space="preserve">
     <value>The default skin used by Promptu.</value>
   </data>
@@ -278,9 +270,6 @@ The Promptu team</value>
   </data>
   <data name="UnableToLoadHotkeyMessage" xml:space="preserve">
     <value>The hotkey key could not be loaded. Defaulted back to 'Q'.</value>
-  </data>
-  <data name="UnableToLoadNotesHotkeyMessage" xml:space="preserve">
-    <value>The Notes hotkey key could not be loaded. Defaulted back to 'J'.</value>
   </data>
   <data name="UnknownLocker" xml:space="preserve">
     <value>Unknown</value>

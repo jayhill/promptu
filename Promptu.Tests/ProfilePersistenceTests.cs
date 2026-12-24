@@ -28,6 +28,41 @@ public class ProfilePersistenceTests : IDisposable
     }
 
     [Fact]
+    public void LegacyPluginSettingsExcludeRetiredPluginsAndKeepCustomPlugins()
+    {
+        var file = Write("Plugins.xml", """
+            <Plugins>
+              <Plugin id="http://promptulauncher.com/plugins/calculator" />
+              <Plugin id="http://promptulauncher.com/plugins/Notes" />
+              <Plugin id="custom" />
+            </Plugins>
+            """);
+        var metadata = new PluginMetaCollection(file);
+        metadata.LoadIds();
+        Assert.Equal("custom", Assert.Single(metadata));
+        Assert.Contains("calculator", File.ReadAllText(file));
+    }
+
+    [Theory]
+    [InlineData("http://promptulauncher.com/plugins/calculator", false)]
+    [InlineData("http://promptulauncher.com/plugins/notes", false)]
+    [InlineData("http://example.test/plugins/calculator", true)]
+    public void PluginDiscoveryExcludesOnlyTheBundledLegacyIds(string id, bool discoverable)
+    {
+        Write("plugin.xml", $"""
+            <Plugin id="{id}" version="1.0.0.0">
+              <Info><Name>Test</Name></Info>
+              <TargetApp id="http://promptulauncher.com/promptu" versionCompiledFor="0.9.0.0" />
+              <EntryPoint assembly="test.dll" class="Test.Plugin" />
+            </Plugin>
+            """);
+        Write("test.dll", ""); // Discovery must not execute the plugin.
+        var plugin = PluginModel.PromptuPlugin.FromFolder(root.FullName);
+        Assert.Equal(discoverable, plugin != null);
+        if (plugin != null) Assert.False(plugin.HasLoaded);
+    }
+
+    [Fact]
     public void EmbeddedStarterProfileResolvesToAnEmptyOwnedList()
     {
         Write("Profile.xml", Defaults.Profile);

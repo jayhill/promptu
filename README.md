@@ -1,5 +1,13 @@
 This is the source code for Promptu (https://www.promptulauncher.com/)
 
+## Built-in calculator
+
+Type `=` followed by an expression and press Enter. For example, `=2+3*4` becomes `=14`. Append `/2` and press Enter again for `=7`. The prompt stays open. Invalid expressions remain editable and never run as launcher commands.
+
+Use `+`, `-`, `*`, `/`, `%` (remainder), `^` (power), parentheses, `pi` or `π`, and `e`. Functions include `sqrt`, `abs`, `log` (base 10), `ln`, `lg` (base 2), and trigonometric functions in radians. Decimal input accepts a period or the local decimal comma. Calculations use double precision.
+
+Calculator is built into the launcher. Notes has been retired. Promptu ignores both legacy plugin IDs, so leave their folders out when copying plugins. The Plugins tab remains available for other plugins.
+
 ## Building Promptu for Windows
 
 `Promptu.sln` uses .NET 10 LTS, C# 14, WPF and Windows Forms. Install the .NET 10 SDK to build. Build the **whole solution** so the dynamically loaded WPF library lands in `Common` next to the launcher:
