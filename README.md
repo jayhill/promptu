@@ -49,7 +49,7 @@ Use `-p:Platform=ARM64` on an ARM64 host. The tests reference the compiled launc
 
 ## CI and releases
 
-**Windows CI** builds the solution, runs the tests and validates Compact and Standalone packages on Windows x64 and ARM64. It runs when a PR is opened, updated or reopened, and on demand. Test reports are available as TRX artifacts for seven days. Require the two **Build and test** checks and **Validate release version** in branch protection for `main`. The version check skips ordinary PRs. Ordinary merges do not repeat CI.
+**Windows CI** builds the solution, runs the tests and validates Compact and Standalone packages on Windows x64 and ARM64. It runs when a PR is opened, updated or reopened, and on demand. The Actions run summary shows test counts, individual tests and failure details for each architecture. Only failed test runs upload a TRX artifact, retained for seven days. Require the two **Build and test** checks and **Validate release version** in branch protection for `main`. The version check skips ordinary PRs. Ordinary merges do not repeat CI.
 
 To prepare a release:
 

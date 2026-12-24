@@ -53,17 +53,23 @@ jobs:
         run: dotnet build Promptu.sln -c Release -p:Platform=${{ matrix.platform }}
 
       - name: Run tests
+        id: tests
         run: >-
           dotnet test Promptu.Tests/Promptu.Tests.csproj --no-build -c Release
-          -p:Platform=${{ matrix.platform }} --logger trx --results-directory TestResults
+          -p:Platform=${{ matrix.platform }} --results-directory TestResults
+          --logger "trx;LogFileName=tests.trx" --logger "console;verbosity=normal"
 
-      - name: Save test results
-        if: ${{ !cancelled() }}
+      - name: Show test results in the run summary
+        if: ${{ !cancelled() && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure') }}
+        run: ./.github/scripts/test-summary.ps1 -Platform ${{ matrix.platform }} -Path TestResults/tests.trx
+
+      - name: Save failed test run
+        if: ${{ failure() && steps.tests.outcome == 'failure' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-results-${{ matrix.arch }}
-          path: TestResults/*.trx
-          if-no-files-found: error
+          path: TestResults/tests.trx
+          if-no-files-found: warn
           retention-days: 7
 
       - name: Publish and verify Windows packages
