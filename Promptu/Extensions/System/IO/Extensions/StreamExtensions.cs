@@ -129,21 +129,7 @@ namespace System.IO.Extensions
 
             using (MemoryStream memoryStream = new MemoryStream())
             {
-                byte[] buffer = new byte[4096];
-
-                int bytesRead = 0;
-
-                do
-                {
-                    stream.Read(buffer, 0, buffer.Length);
-
-                    if (bytesRead > 0)
-                    {
-                        memoryStream.Write(buffer, 0, bytesRead);
-                    }
-                }
-                while (bytesRead > 0);
-
+                stream.CopyTo(memoryStream);
                 return memoryStream.ToArray();
             }
         }

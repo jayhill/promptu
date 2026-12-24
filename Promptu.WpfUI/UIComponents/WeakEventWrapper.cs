@@ -17,8 +17,7 @@ namespace ZachJohnson.Promptu.WpfUI.UIComponents
 
         public void Invoke(object sender, RoutedEventArgs e)
         {
-            Delegate d = this.target.Target;
-            if (d != null)
+            if (this.target.TryGetTarget(out var d))
             {
                 d.DynamicInvoke(sender, e);
             }

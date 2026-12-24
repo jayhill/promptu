@@ -1,5 +1,25 @@
 This is the source code for Promptu (https://www.promptulauncher.com/)
 
+## Building Promptu for Windows
+
+`Promptu.sln` uses .NET 10 LTS, C# 14, WPF and Windows Forms. Install the .NET 10 SDK to build. Build the **whole solution** so the dynamically loaded WPF library lands in `Common` next to the launcher:
+
+```powershell
+dotnet build Promptu.sln -c Release -p:Platform=x64
+dotnet build Promptu.sln -c Release -p:Platform=ARM64
+```
+
+The default platform is x64. Copy the entire `Promptu/bin/Release/net10.0-windows/win-x64/` or `win-arm64/` directory to a writable folder on Windows. Install the matching **.NET 10 Desktop Runtime** and run `Promptu.exe`. Building or publishing the launcher project alone omits `Common/Promptu.WpfUI.dll`.
+
+## Trying the new build with an existing setup
+
+1. Exit Promptu and back up its installation folder and `%LOCALAPPDATA%\Promptu`. Keep the original installation intact. For an isolated test use a separate Windows account or VM, initially offline: the profile cookie and startup shortcut are per-user, and lists can sync automatically.
+2. Start the new build in a fresh folder. Leave autostart off. Create a profile, choose a free hotkey, add a command and restart. Confirm the hotkey, tray menu, command editor, suggestions and saved command work. The original starter files were absent from the source tree, so new profiles start with one empty list.
+3. With Promptu closed, try a **copy** of your existing `Profiles` and `Config` folders in a separate copy of the build. Check paths and sync destinations before going online. Test launching an executable with arguments and a working directory, a document, a folder, a shortcut and a URL. Check history, list switching and your customized skin after restarting.
+4. Add trusted plugins from `Common\Plugins` and any required external assemblies separately. Keep the new `Common\Promptu.WpfUI.dll`. Legacy .NET Framework plugins may need rebuilding, and native dependencies must match x64 or ARM64. Plugins and shared lists can run code in the launcher process.
+
+The built-in updater still uses the historical release feed. Avoid installing updates from it over this build.
+
 ## Background
 
 Promptu is the largest passion project from my early days as a software engineer, building something I used everyday when I was primarily a Windows user. Development was driven by things I wanted personally and feature requests from family/friends/users.

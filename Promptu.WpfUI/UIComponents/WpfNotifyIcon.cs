@@ -1,35 +1,28 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
+using System.Windows;
 using System.Windows.Forms;
+using System.Windows.Interop;
 using ZachJohnson.Promptu.UIModel.Interfaces;
 using System.Drawing;
-using System.Reflection;
 using ZachJohnson.Promptu.UIModel;
 
 namespace ZachJohnson.Promptu.WpfUI.UIComponents
 {
     internal class WpfNotifyIcon : INotifyIcon
     {
-        private NotifyIcon notifyIcon;
-        private WpfContextMenu wpfContextMenu;
-        private UIContextMenu contextMenu;
-        private NativeWindow nofityIconWindow;
+        private readonly NotifyIcon notifyIcon;
+        private readonly WpfContextMenu wpfContextMenu;
+        private readonly UIContextMenu contextMenu;
 
         public WpfNotifyIcon()
         {
             this.notifyIcon = new NotifyIcon();
             this.notifyIcon.MouseClick += this.HandleClick;
 
-            this.contextMenu = new UIContextMenu();
-            this.wpfContextMenu = (WpfContextMenu)this.contextMenu.NativeContextMenuInterface;
+            this.wpfContextMenu = new WpfContextMenu();
+            this.contextMenu = new UIContextMenu(this.wpfContextMenu);
             this.wpfContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
-
-            FieldInfo windowField = notifyIcon.GetType().GetField("window", BindingFlags.NonPublic | BindingFlags.Instance);
-
-            this.nofityIconWindow = (NativeWindow)windowField.GetValue(this.notifyIcon);
-            //this.notifyIcon.ContextMenuStrip = this.contextMenuStrip;
+            this.wpfContextMenu.Opened += this.HandleMenuOpened;
         }
 
         public event ParameterlessVoid TimeToOpenPrompt;
@@ -74,14 +67,18 @@ namespace ZachJohnson.Promptu.WpfUI.UIComponents
             }
             else if (e.Button == MouseButtons.Right)
             {
-                this.ShowContextMenu();
+                this.wpfContextMenu.IsOpen = true;
             }
         }
 
-        private void ShowContextMenu()
+        private void HandleMenuOpened(object sender, RoutedEventArgs e)
         {
-            NativeMethods.SetForegroundWindow(this.nofityIconWindow.Handle);
-            this.wpfContextMenu.IsOpen = true;
+            // The popup has its own HWND once open. Foreground it so clicking
+            // outside dismisses the tray menu without accessing NotifyIcon internals.
+            if (PresentationSource.FromVisual(this.wpfContextMenu) is HwndSource source && source.Handle != IntPtr.Zero)
+            {
+                NativeMethods.SetForegroundWindow(source.Handle);
+            }
         }
 
         protected virtual void OnTimeToOpenPrompt()

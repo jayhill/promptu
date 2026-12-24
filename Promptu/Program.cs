@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Windows.Forms;
 using System.Threading;
-using System.Configuration;
 using ZachJohnson.Promptu.UI;
 using System.Extensions;
 using ZachJohnson.Promptu.UserModel;
@@ -14,9 +13,8 @@ using ZachJohnson.Promptu.UIModel;
 using ZachJohnson.Promptu.UserModel.Collections;
 using ZachJohnson.Promptu.UIModel.Interfaces;
 using System.IO;
-using ZachJohnson.Promptu.UIModel.Presenters;
-using Microsoft.Win32;
 using System.Xml;
+using ZachJohnson.Promptu.UIModel.Presenters;
 using System.Diagnostics;
 using System.Globalization;
 
@@ -49,8 +47,6 @@ namespace ZachJohnson.Promptu
             string listOfCommandToEdit = null;
             Id idOfCommandToEdit = null;
             string commandContentsPath = null;
-
-            bool validateRuntime = true;
 
             for (int i = 0; i < args.Length; i++)
             {
@@ -111,37 +107,10 @@ namespace ZachJohnson.Promptu
                         }
 
                         break;
-                    case "WITHOUT-RUNTIME-VALIDATION":
-                        validateRuntime = false;
-                        break;
                     default:
                         break;
                 }
             }
-
-            if (validateRuntime)
-            {
-                ValidateRuntime();
-            }
-            //FileFileSystem.FileFileDirectory dir = FileFileSystem.FileFileDirectory.FromContainer(@"F:\djfiles\Family\Computer\Promptu\Family_Shared.pdc");
-            //Shortcut shortcut = Shortcut.FromFile("C:\\Users\\Admin\\Desktop\\Shortcuts\\a.lnk");
-            //string oldPath = shortcut.Target;
-            //shortcut.Target = "%SystemRoot%\\system32\\notepad.exe";
-            //shortcut.Save();
-            //Shortcut shortcut = new Shortcut("C:\\Users\\Admin\\Desktop\\Shortcuts\\a.lnk", "%SystemRoot%\\system32\\notepad.exe");
-            //shortcut.Save();
-
-            //string s = DateTime.Now.ToFourChars();
-
-            //bool systemEventsOn = false;
-
-            //try
-            //{
-            //    systemEventsOn = Convert.ToBoolean(ConfigurationManager.AppSettings["Debug"]);
-            //}
-            //catch (FormatException)
-            //{
-            //}
 
             if (processIDToWaitFor != null)
             {
@@ -369,132 +338,6 @@ namespace ZachJohnson.Promptu
 #endif
         }
 
-        private static void ValidateRuntime()
-        {
-            if (Environment.Version.Major < 4)
-            {
-                bool restartWithDotNet4 = true;
-                
-                RegistryKey clientKey = Registry.LocalMachine.OpenSubKey(@"Software\Microsoft\NET Framework Setup\NDP\v4\Client\");
-                object clientProfileInstalled = clientKey == null ? null : clientKey.GetValue("Install");
-
-                //MessageBox.Show("cprofile: " + clientProfileInstalled == null ? "null" : clientProfileInstalled.ToString());
-
-                if (clientProfileInstalled == null || (int)clientProfileInstalled != 1)
-                {
-                    RegistryKey fullVersionKey = Registry.LocalMachine.OpenSubKey(@"Software\Microsoft\NET Framework Setup\NDP\v4\Full");
-                    object fullVersionInstalled = fullVersionKey == null ? null : fullVersionKey.GetValue("Install");
-
-                    //MessageBox.Show("full: " + fullVersionInstalled == null ? "null" : fullVersionInstalled.ToString());
-
-                    if (fullVersionInstalled == null || (int)fullVersionInstalled != 1)
-                    {
-                        restartWithDotNet4 = false;
-                        if (MessageBox.Show(
-                            Localization.Promptu.PromptuNeedsDotNet4,
-                            Localization.Promptu.AppName,
-                            MessageBoxButtons.YesNo,
-                            MessageBoxIcon.Information,
-                            MessageBoxDefaultButton.Button1) == DialogResult.Yes)
-                        {
-                            try
-                            {
-                                System.Diagnostics.Process.Start("http://www.promptulauncher.com/get-dotnet");
-                            }
-                            catch (System.ComponentModel.Win32Exception)
-                            {
-                                MessageBox.Show(
-                                    Localization.Promptu.CouldNotVisitDotNet4Download,
-                                    Localization.Promptu.AppName,
-                                    MessageBoxButtons.OK,
-                                    MessageBoxIcon.Error);
-                            }
-                        }
-
-                        Environment.Exit(0);
-                    }
-                }
-
-                if (restartWithDotNet4)
-                {
-                    Assembly executingAssembly = Assembly.GetExecutingAssembly();
-                    string exePath = new Uri(executingAssembly.CodeBase).LocalPath;
-                    //FileSystemDirectory folder = Path.GetDirectoryName(executingAssembly.CodeBase);
-                    FileSystemFile configFile = exePath + ".config";
-
-                    bool createNew = true;
-
-                    if (configFile.Exists)
-                    {
-                        try
-                        {
-                            XmlDocument config = new XmlDocument();
-                            config.Load(configFile);
-
-                            foreach (XmlNode root in config.ChildNodes)
-                            {
-                                if (root.Name.ToUpperInvariant() == "CONFIGURATION")
-                                {
-                                    createNew = false;
-
-                                    bool addedKey = false;
-
-                                    foreach (XmlNode innerNode in root.ChildNodes)
-                                    {
-                                        if (innerNode.Name.ToUpperInvariant() == "STARTUP")
-                                        {
-                                            XmlNode supportedRuntimeNode = config.CreateElement("supportedRuntime");
-                                            supportedRuntimeNode.Attributes.Append(XmlUtilities.CreateAttribute("version", "v4.0", config));
-                                            innerNode.AppendChild(supportedRuntimeNode);
-                                            addedKey = true;
-                                        }
-                                    }
-
-                                    if (!addedKey)
-                                    {
-                                        XmlNode startupNode = config.CreateElement("startup");
-                                        XmlNode supportedRuntimeNode = config.CreateElement("supportedRuntime");
-                                        supportedRuntimeNode.Attributes.Append(XmlUtilities.CreateAttribute("version", "v4.0", config));
-                                        startupNode.AppendChild(supportedRuntimeNode);
-                                        root.AppendChild(startupNode);
-                                    }
-                                }
-                            }
-
-                            config.Save(configFile);
-                        }
-                        catch (XmlException)
-                        {
-                        }
-                        catch (IOException)
-                        {
-                        }
-                    }
-
-                    if (createNew)
-                    {
-                        File.WriteAllText(configFile, @"<?xml version=""1.0""?>
-<configuration>
-  <startup>
-	<supportedRuntime version=""v4.0""/>
-  </startup>
-</configuration>");
-                    }
-
-                    ProcessStartInfo startInfo = Process.GetCurrentProcess().StartInfo;
-
-                    //if (String.IsNullOrEmpty(startInfo.FileName))
-                    //{
-                    startInfo.FileName = exePath;
-                    startInfo.Arguments = startInfo.Arguments + " without-runtime-validation";
-                    //}
-
-                    Process.Start(startInfo);
-                    Environment.Exit(0);
-                }
-            }
-        }
-
         private static ToolkitHost LoadToolkitHost()
         {
             //return (ToolkitHost)ZachJohnson.Promptu.WpfUI.Temp.CreateTKH();
@@ -585,8 +428,9 @@ namespace ZachJohnson.Promptu
                     }
                     else
                     {
-                        ignoreLocked = true;
                         Profile newProfile = Profile.CreateNewFromUI();
+                        if (newProfile == null) continue;
+                        ignoreLocked = true;
 
                         //NewProfileDialogPresenter newProfileDialogPresenter = Globals.GuiManager.Factory.CreateNewProfileDialog(newProfile, true);
                         //if (newProfileDialogPresenter.ShowDialog() != UIDialogResult.OK)
@@ -643,8 +487,9 @@ namespace ZachJohnson.Promptu
                     }
                     else
                     {
-                        ignoreLocked = true;
                         Profile newProfile = Profile.CreateNewFromUI();
+                        if (newProfile == null) continue;
+                        ignoreLocked = true;
 
                         //NewProfileDialogPresenter newProfileDialogPresenter = Globals.GuiManager.Factory.CreateNewProfileDialog(newProfile, true);
                         //if (newProfileDialogPresenter.ShowDialog() != UIDialogResult.OK)
@@ -831,6 +676,7 @@ namespace ZachJohnson.Promptu
                         else
                         {
                             Profile newProfile = Profile.CreateNewFromUI();
+                            if (newProfile == null) continue;
 
                             //NewProfileDialogPresenter newProfileDialogPresenter = Globals.GuiManager.Factory.CreateNewProfileDialog(newProfile, true);
                             //if (newProfileDialogPresenter.ShowDialog() != UIDialogResult.OK)

@@ -825,7 +825,7 @@ namespace ZachJohnson.Promptu.Skins
                                 }
                                 else
                                 {
-                                    ProcessStartInfo startInfo = new ProcessStartInfo(commandName, arguments.ToString());
+                                    ProcessStartInfo startInfo = new ProcessStartInfo(commandName, arguments.ToString()) { UseShellExecute = true };
                                     FileSystemFile executingFile = commandName;
                                     if (executingFile.Exists)
                                     {
@@ -1312,7 +1312,7 @@ namespace ZachJohnson.Promptu.Skins
                     }
                     else
                     {
-                        ProcessStartInfo startInfo = new ProcessStartInfo(commandName, arguments.ToString());
+                        ProcessStartInfo startInfo = new ProcessStartInfo(commandName, arguments.ToString()) { UseShellExecute = true };
                         FileSystemFile executingFile = commandName;
                         if (executingFile.Exists)
                         {
@@ -1715,7 +1715,7 @@ namespace ZachJohnson.Promptu.Skins
             {
                 try
                 {
-                    ProcessStartInfo startInfo = new ProcessStartInfo(executing, arguments);
+                    ProcessStartInfo startInfo = new ProcessStartInfo(executing, arguments) { UseShellExecute = true };
                     if (command.RunAsAdministrator)
                     {
                         startInfo.Verb = "runas";

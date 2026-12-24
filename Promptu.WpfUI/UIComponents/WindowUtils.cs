@@ -171,7 +171,7 @@ namespace ZachJohnson.Promptu.WpfUI.UIComponents
             }
 
             IntPtr hWnd = new WindowInteropHelper(window).Handle;
-            int currentStyle = NativeMethods.GetWindowLongPtr(hWnd, GWL_STYLE);
+            nint currentStyle = NativeMethods.GetWindowLongPtr(hWnd, GWL_STYLE);
             NativeMethods.SetWindowLongPtr(
                 hWnd,
                 GWL_STYLE,
@@ -186,7 +186,7 @@ namespace ZachJohnson.Promptu.WpfUI.UIComponents
             }
 
             IntPtr hWnd = new WindowInteropHelper(window).Handle;
-            int currentStyle = NativeMethods.GetWindowLongPtr(hWnd, GWL_STYLE);
+            nint currentStyle = NativeMethods.GetWindowLongPtr(hWnd, GWL_STYLE);
             NativeMethods.SetWindowLongPtr(
                 hWnd,
                 GWL_STYLE,
@@ -201,7 +201,7 @@ namespace ZachJohnson.Promptu.WpfUI.UIComponents
             }
 
             IntPtr hWnd = new WindowInteropHelper(window).Handle;
-            int currentStyle = NativeMethods.GetWindowLongPtr(hWnd, GWL_EXSTYLE);
+            nint currentStyle = NativeMethods.GetWindowLongPtr(hWnd, GWL_EXSTYLE);
             NativeMethods.SetWindowLongPtr(
                 hWnd,
                 GWL_EXSTYLE,

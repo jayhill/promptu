@@ -97,10 +97,8 @@ namespace ZachJohnson.Promptu.WpfUI
 
         public Process GetProcess()
         {
-            IntPtr processId = IntPtr.Zero;
-            NativeMethods.GetWindowThreadProcessId(this.handle, out processId);
-
-            return Process.GetProcessById(processId.ToInt32());
+            NativeMethods.GetWindowThreadProcessId(this.handle, out int processId);
+            return Process.GetProcessById(processId);
         }
 
         public Win32Window GetTopLevelParent()
@@ -130,7 +128,7 @@ namespace ZachJohnson.Promptu.WpfUI
             {
                 List<Win32Window> childWindows = new List<Win32Window>();
                 NativeMethods.EnumChildWindows(this.handle, new NativeMethods.EnumWindowsCallback(
-                    delegate(IntPtr hWnd, int lParam)
+                    delegate(IntPtr hWnd, IntPtr lParam)
                     {
                         childWindows.Add(new Win32Window(hWnd));
                         return true;

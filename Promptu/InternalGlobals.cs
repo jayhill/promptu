@@ -378,6 +378,12 @@ namespace ZachJohnson.Promptu
                     break;
             }
 
+            // WPF can request satellite assemblies before the profile cache is initialized.
+            if (AssemblyCache == null)
+            {
+                return null;
+            }
+
             foreach (CachedAssembly cachedAssembly in AssemblyCache)
             {
                 AssemblyName name = AssemblyName.GetAssemblyName(cachedAssembly.File);

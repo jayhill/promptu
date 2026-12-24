@@ -14,6 +14,7 @@ namespace ZachJohnson.Promptu
             this.userAgent = userAgent;
         }
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public String UserAgent
         {
             get 
