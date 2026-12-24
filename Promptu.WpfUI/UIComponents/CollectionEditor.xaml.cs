@@ -36,7 +36,10 @@ namespace ZachJohnson.Promptu.WpfUI.UIComponents
             this.dataGrid.DataContext = collection;
             //this.dataGrid.PreviewMouseDown += this.HandleDataGridMouseDown;
             this.dataGrid.SelectionChanged += this.HandleDataGridSelectionChanged;
-            this.dataGrid.CellEditEnding += HandleDataGridCellEditEnding;
+            this.dataGrid.SelectedCellsChanged += (_, _) =>
+            {
+                if (AllowPaste) OnSelectionChanged(EventArgs.Empty);
+            };
             this.dataGrid.PreviewKeyDown += this.HandleDataGridPreviewKeyDown;
 
             this.collection.CellValueNeeded += this.HandleCollectionCellValueNeeded;
@@ -112,6 +115,7 @@ namespace ZachJohnson.Promptu.WpfUI.UIComponents
             set
             {
                 this.allowPaste = value;
+                this.dataGrid.SelectionUnit = value ? DataGridSelectionUnit.Cell : DataGridSelectionUnit.FullRow;
                 this.dataGrid.SelectionMode = value ? DataGridSelectionMode.Extended : DataGridSelectionMode.Single;
                 this.pasteButton.Visibility = value ? Visibility.Visible : System.Windows.Visibility.Collapsed;
             }
@@ -157,14 +161,7 @@ namespace ZachJohnson.Promptu.WpfUI.UIComponents
 
         public void ClearSelection()
         {
-            if (this.dataGrid.SelectionMode == DataGridSelectionMode.Single)
-            {
-                this.dataGrid.SelectedItem = null;
-            }
-            else
-            {
-                this.dataGrid.SelectedItems.Clear();
-            }
+            this.dataGrid.UnselectAllCells();
         }
 
         public int SelectedCellsCount
@@ -176,14 +173,10 @@ namespace ZachJohnson.Promptu.WpfUI.UIComponents
         {
             get
             {
-                //DataGridCellInfo cell = this.dataGrid.CurrentCell;
-                object rowItem = this.dataGrid.SelectedItem;
-                if (rowItem != null)
-                {
-                    return new CellAddress(this.collection.IndexOf(rowItem), 0);
-                }
-
-                return null;
+                var cell = dataGrid.CurrentCell;
+                if (!cell.IsValid) return null;
+                var address = ConvertCellInfo(cell);
+                return address.Row >= 0 && address.Row < RowCount && address.Column >= 0 ? address : null;
             }
             set
             {
@@ -191,9 +184,16 @@ namespace ZachJohnson.Promptu.WpfUI.UIComponents
                 if (value != null)
                 {
                     DataGridCellInfo info = this.ConvertAddress(value.Value);
-                    this.dataGrid.SelectedItem = info.Item;
+                    if (AllowPaste)
+                    {
+                        dataGrid.UnselectAllCells();
+                        dataGrid.SelectedCells.Add(info);
+                    }
+                    else
+                    {
+                        dataGrid.SelectedItem = info.Item;
+                    }
                     this.dataGrid.CurrentCell = info;
-                    // TODO handle focus issues
                 }
                 else
                 {
@@ -354,6 +354,13 @@ namespace ZachJohnson.Promptu.WpfUI.UIComponents
 
         public void InvalidateRow(int row)
         {
+            if (AllowPaste)
+            {
+                // Resetting the entire grid after paste loses the current cell and selection.
+                ((VirtualizingCollection.VirtualItem)collection[row]).RaisePropertyChanged(Binding.IndexerName);
+                return;
+            }
+
             this.collection.RefreshRow(row);
         }
 
@@ -382,6 +389,9 @@ namespace ZachJohnson.Promptu.WpfUI.UIComponents
 
         private void DataGridCell_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
+            // Let WPF establish the selection anchor for cell clicks and Shift+arrows.
+            if (AllowPaste) return;
+
             DataGridCell cell = sender as DataGridCell;
             if (cell != null && 
                 !cell.IsEditing && 
@@ -532,26 +542,23 @@ namespace ZachJohnson.Promptu.WpfUI.UIComponents
             }
         }
 
-        private void HandleDataGridCellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
-        {
-            if (System.Windows.Input.Keyboard.IsKeyDown(Key.Enter) &&
-                (System.Windows.Input.Keyboard.IsKeyDown(Key.LeftShift) || System.Windows.Input.Keyboard.IsKeyDown(Key.RightShift)))
-            {
-                TextBox tb = e.EditingElement as TextBox;
-                if (tb != null)
-                {
-                    int selectionStart = tb.SelectionStart;
-                    string newText = tb.Text.Remove(selectionStart, tb.SelectionLength);
-                    tb.Text = newText.Insert(selectionStart, Environment.NewLine);
-                    tb.Select(selectionStart + 1, 0);
-                    e.Cancel = true;
-                }
-            }
-        }
-
         private void HandleDataGridPreviewKeyDown(object sender, KeyEventArgs e)
         {
             ModifierKeys modifiers = System.Windows.Input.Keyboard.Modifiers;
+
+            if (e.KeyboardDevice.FocusedElement is TextBox textBox)
+            {
+                if (e.Key == Key.Enter && modifiers == ModifierKeys.Shift)
+                {
+                    int start = textBox.SelectionStart;
+                    textBox.SelectedText = Environment.NewLine;
+                    textBox.Select(start + Environment.NewLine.Length, 0);
+                    e.Handled = true;
+                }
+
+                // The in-place editor owns paste, cut, insert mode and the caret.
+                return;
+            }
 
             System.Windows.Forms.KeyEventArgs eventArgs =
                 new System.Windows.Forms.KeyEventArgs(WpfToolkitHost.ConvertKey(e.Key, modifiers));

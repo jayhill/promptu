@@ -181,17 +181,8 @@ namespace ZachJohnson.Promptu.UIModel.Presenters
 
                     break;
                 case 1:
-                    if (this.ShowTranslationColumn)
-                    {
-                        if (value == null)
-                        {
-                            translation = String.Empty;
-                        }
-                        else
-                        {
-                            translation = value.ToString();
-                        }
-                    }
+                    if (!ShowTranslationColumn) return;
+                    translation = value?.ToString() ?? String.Empty;
 
                     break;
                 default:
@@ -199,7 +190,7 @@ namespace ZachJohnson.Promptu.UIModel.Presenters
             }
 
             this.Collection.RemoveAt(row);
-            this.Collection.Insert(row, new ValueListItem(itemValue, translation, true, -1));
+            this.Collection.Insert(row, new ValueListItem(itemValue, translation, column == 1 || old.AllowTranslation, old.ImageIndex));
 
             newSelectedIndex = this.Collection.IndexOf(itemValue);
         }
