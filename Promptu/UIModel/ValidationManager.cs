@@ -15,82 +15,37 @@
 namespace ZachJohnson.Promptu.UIModel
 {
     using System;
-    using System.Threading;
+    using System.Windows.Threading;
 
-    internal class ValidationManager : IDisposable
+    internal sealed class ValidationManager : IDisposable
     {
-        //private const int SecondsToValidationAfterLastChange = 2;
-        private CustomTimer validationTimer;
-        private Thread validationThread;
+        // The validation handlers read editor controls and update feedback on the UI thread.
+        private readonly DispatcherTimer timer;
 
         public ValidationManager(int numberOfSecondsToValidationAfterChange)
         {
-            this.validationTimer = new CustomTimer(numberOfSecondsToValidationAfterChange * 1000);
-            this.validationTimer.Halted += this.HaltValidationThread;
-            this.validationTimer.TimerReset += this.HaltValidationThread;
-            this.validationTimer.Elapsed += this.BeginValidationAsync;
+            timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(numberOfSecondsToValidationAfterChange) };
+            timer.Tick += Validate;
         }
-
-        //~ValidationManager()
-        //{
-        //    this.Dispose(false);
-        //}
 
         public event EventHandler TimeToValidate;
 
         public void NotifyChangeHappened()
         {
-            this.validationTimer.Reset();
+            timer.Stop();
+            timer.Start();
+        }
+
+        private void Validate(object sender, EventArgs e)
+        {
+            timer.Stop();
+            TimeToValidate?.Invoke(this, EventArgs.Empty);
         }
 
         public void Dispose()
         {
-            this.Dispose(true);
-            //GC.SuppressFinalize(this);
-        }
-
-        protected virtual void Dispose(bool disposing)
-        {
-            if (this.validationThread != null)
-            {
-                this.validationThread.Abort();
-            }
-
-            this.validationTimer.Dispose();
-        }
-
-        protected virtual void OnTimeToValidate(EventArgs e)
-        {
-            EventHandler handler = this.TimeToValidate;
-            if (handler != null)
-            {
-                handler(this, e);
-            }
-        }
-
-        private void RaiseTimeToValidate()
-        {
-            this.OnTimeToValidate(EventArgs.Empty);
-        }
-
-        private void BeginValidationAsync(object sender, EventArgs e)
-        {
-            this.BeginValidationAsync();
-        }
-
-        private void BeginValidationAsync()
-        {
-            this.validationThread = new Thread(this.RaiseTimeToValidate);
-            this.validationThread.IsBackground = true;
-            this.validationThread.Start();
-        }
-
-        private void HaltValidationThread(object sender, EventArgs e)
-        {
-            if (this.validationThread != null)
-            {
-                this.validationThread.Abort();
-            }
+            timer.Stop();
+            timer.Tick -= Validate;
         }
     }
 }

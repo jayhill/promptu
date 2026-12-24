@@ -626,14 +626,25 @@ namespace ZachJohnson.Promptu.UserModel
             }
         }
 
+        internal static XmlDocument ReadProfileConfiguration(FileSystemFile file)
+        {
+            // The first .NET 10 build wrote this template and failed before applying
+            // user settings. Recover only that exact file, leaving customized profiles alone.
+            const string incompleteStarter = """<Profile name="{CurrentUser}'s Profile"><Hotkey modifierKeys="Win" key="Q" /><Lists selectedIndex="0"><List owner="True" folder="0" /></Lists></Profile>""";
+            string xml = File.ReadAllText(file);
+            var document = new XmlDocument();
+            document.LoadXml(xml.Trim() == incompleteStarter ? Defaults.Profile : xml);
+            return document;
+        }
+
         internal static Profile FromFolder(FileSystemDirectory folder)
         {
             FileSystemFile uiConfigFile = folder + "UI.xml";
             FileSystemFile profileConfigFile = folder + "Profile.xml";
-            XmlDocument profileConfigDocument = new XmlDocument();
+            XmlDocument profileConfigDocument;
             try
             {
-                profileConfigDocument.LoadXml(File.ReadAllText(profileConfigFile));
+                profileConfigDocument = ReadProfileConfiguration(profileConfigFile);
             }
             catch (XmlException ex)
             {
@@ -1414,15 +1425,7 @@ namespace ZachJohnson.Promptu.UserModel
                 InternalGlobals.ProfilePlacemarks.Add(newProfile.CreateProfilePlacemark());
                 return newProfile;
             }
-            catch (LoadException ex)
-            {
-                Utilities.ShowPromptuErrorMessageBox(ex);
-            }
-            catch (FileNotFoundException ex)
-            {
-                Utilities.ShowPromptuErrorMessageBox(ex);
-            }
-            catch (XmlException ex)
+            catch (Exception ex) when (ex is LoadException or IOException or UnauthorizedAccessException or XmlException)
             {
                 Utilities.ShowPromptuErrorMessageBox(ex);
             }

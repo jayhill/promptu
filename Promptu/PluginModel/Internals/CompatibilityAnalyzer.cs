@@ -15,7 +15,6 @@
 namespace ZachJohnson.Promptu.PluginModel.Internals
 {
     using System;
-    using System.Windows.Forms;
     using Mono.Cecil;
     using Mono.Cecil.Cil;
 
@@ -23,13 +22,13 @@ namespace ZachJohnson.Promptu.PluginModel.Internals
     {
         public static bool PluginAssemblyIsCompatible(FileSystemFile assemblyFile, string traceCategory)
         {
-            AssemblyDefinition promptu = AssemblyDefinition.ReadAssembly(Application.ExecutablePath);
-            PromptuAssemblyResolver promptuResolver = new PromptuAssemblyResolver(promptu);
+            using var promptu = AssemblyDefinition.ReadAssembly(typeof(CompatibilityAnalyzer).Assembly.Location);
+            using var promptuResolver = new PromptuAssemblyResolver(promptu);
 
             ReaderParameters pluginParameters = new ReaderParameters();
             pluginParameters.AssemblyResolver = promptuResolver;
 
-            AssemblyDefinition pluginAssembly = AssemblyDefinition.ReadAssembly(assemblyFile, pluginParameters);
+            using var pluginAssembly = AssemblyDefinition.ReadAssembly(assemblyFile, pluginParameters);
 
             foreach (ModuleDefinition module in pluginAssembly.Modules)
             {

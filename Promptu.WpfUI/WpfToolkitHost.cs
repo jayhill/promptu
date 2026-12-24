@@ -32,7 +32,6 @@ namespace ZachJohnson.Promptu.WpfUI
     using System.Windows.Media;
     using System.IO;
     using Microsoft.Win32;
-    using System.Speech.Recognition;
 
     internal delegate IntPtr HandleGetter(Window window);
  

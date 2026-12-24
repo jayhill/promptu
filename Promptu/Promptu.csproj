@@ -1,68 +1,15 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Promptu.Desktop.props" />
   <PropertyGroup>
-    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
-    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
-    <ProductVersion>9.0.30729</ProductVersion>
-    <SchemaVersion>2.0</SchemaVersion>
-    <ProjectGuid>{00A1FCF0-6ABB-499D-803A-A28E5BA45B2B}</ProjectGuid>
-    <OutputType>WinExe</OutputType>
-    <AppDesignerFolder>Properties</AppDesignerFolder>
     <RootNamespace>ZachJohnson.Promptu</RootNamespace>
-    <AssemblyName>Promptu</AssemblyName>
-    <TargetFrameworkVersion>v2.0</TargetFrameworkVersion>
-    <FileAlignment>512</FileAlignment>
-    <SccProjectName>Svn</SccProjectName>
-    <SccLocalPath>Svn</SccLocalPath>
-    <SccAuxPath>Svn</SccAuxPath>
-    <SccProvider>SubversionScc</SccProvider>
+    <OutputType>WinExe</OutputType>
     <ApplicationIcon>Icon.ico</ApplicationIcon>
-    <FileUpgradeFlags>
-    </FileUpgradeFlags>
-    <OldToolsVersion>3.5</OldToolsVersion>
-    <UpgradeBackupLocation />
-    <TargetFrameworkProfile>
-    </TargetFrameworkProfile>
-  </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
-    <DebugSymbols>true</DebugSymbols>
-    <DebugType>full</DebugType>
-    <Optimize>false</Optimize>
-    <OutputPath>bin\Debug\</OutputPath>
-    <DefineConstants>TRACE;DEBUG;BETA</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
-    <CodeAnalysisRuleSet>AllRules.ruleset</CodeAnalysisRuleSet>
-    <PlatformTarget>x86</PlatformTarget>
-  </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
-    <DebugType>pdbonly</DebugType>
-    <Optimize>true</Optimize>
-    <OutputPath>bin\Debug\</OutputPath>
-    <DefineConstants>TRACE;BETA</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
-    <DocumentationFile>
-    </DocumentationFile>
-    <CodeAnalysisRuleSet>AllRules.ruleset</CodeAnalysisRuleSet>
-    <PlatformTarget>x86</PlatformTarget>
-  </PropertyGroup>
-  <PropertyGroup>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <DefineConstants>$(DefineConstants);BETA</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="Mono.Cecil">
-      <HintPath>..\Mono.Cecil.dll</HintPath>
-    </Reference>
-    <Reference Include="System" />
-    <Reference Include="System.configuration" />
-    <Reference Include="System.Data" />
-    <Reference Include="System.Deployment" />
-    <Reference Include="System.Drawing" />
-    <Reference Include="System.Management" />
-    <Reference Include="System.Security" />
-    <Reference Include="System.Windows.Forms" />
-    <Reference Include="System.Xml" />
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" />
+    <PackageReference Include="System.Management" Version="10.0.9" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="ActionSyncManager.cs" />
@@ -745,7 +692,6 @@
     <Compile Include="Skins\PropertiesMiddleMan.cs" />
     <Compile Include="Collections\SortMode.cs" />
     <Compile Include="SystemEvents.cs" />
-    <Compile Include="System\Runtime\CompilerServices\ExtensionAttribute.cs" />
     <Compile Include="UserModel\Collections\HistoryCollection.cs" />
     <Compile Include="UserModel\KeySuggestionConfig.cs" />
     <Compile Include="UserModel\List.cs" />
@@ -776,14 +722,12 @@
     <Compile Include="Utilities.cs" />
     <Compile Include="ValidHotkeyKey.cs" />
     <Compile Include="ValidHotkeyKeys.cs" />
-    <Compile Include="WeakReference.cs" />
     <Compile Include="WildCardExpression.cs" />
     <Compile Include="XmlUtilities.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Icons\Dropper.png" />
     <None Include="Icons\DropperPlusHotspot.png" />
-    <None Include="Icons\Delete.png" />
     <None Include="Icons\DownArrow.png" />
     <None Include="Icons\New.png" />
     <None Include="Icons\Rename.png" />
@@ -818,19 +762,10 @@
     <None Include="Icons\GrayX.png" />
     <None Include="Icons\GreenCheckmark.png" />
     <None Include="Icons\Icon.png" />
-    <None Include="bin\Debug\Profiles\Basic\0\AssemblyReferences.xml" />
-    <None Include="bin\Debug\Profiles\Basic\0\AssemblyReferencesManifest.xml" />
-    <None Include="bin\Debug\Profiles\Basic\0\Commands.xml" />
-    <None Include="bin\Debug\Profiles\Basic\0\Functions.xml" />
-    <None Include="bin\Debug\Profiles\Basic\0\List.xml" />
-    <None Include="bin\Debug\Profiles\Basic\Profile.xml" />
-    <None Include="bin\Debug\Profiles\Basic\0\ValueLists.xml" />
     <Content Include="Icon.ico" />
     <None Include="Icons\SplashScreen.png" />
-    <None Include="Icons\AboutBox.png" />
     <None Include="Icons\ListSearchArrow.png" />
     <None Include="Icons\GreenPlus.png" />
-    <None Include="Icons\OrangeX.png" />
     <None Include="Icons\RedX.png" />
     <None Include="Icons\OverloadDown.png" />
     <None Include="Icons\OverloadUp.png" />
@@ -839,7 +774,6 @@
     <None Include="Icons\Cut.png" />
     <None Include="Icons\Paste.png" />
     <None Include="Icons\GreenPlusPlus.png" />
-    <Content Include="Icons\TuxIcon.png" />
     <None Include="Icons\ValueListItem.png" />
     <None Include="Icons\ValueList.png" />
     <None Include="Icons\Unhide.png" />
@@ -850,13 +784,4 @@
     <None Include="Icons\Unpublish.png" />
     <None Include="Icons\UpArrow.png" />
   </ItemGroup>
-  <ItemGroup />
-  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
-  <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 
-       Other similar extension points exist, see Microsoft.Common.targets.
-  <Target Name="BeforeBuild">
-  </Target>
-  <Target Name="AfterBuild">
-  </Target>
-  -->
 </Project>

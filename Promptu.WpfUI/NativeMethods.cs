@@ -223,19 +223,19 @@ namespace ZachJohnson.Promptu.WpfUI
         internal static extern void GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
 
         [DllImport("user32.dll")]
-        internal static extern IntPtr GetWindowThreadProcessId(IntPtr hWnd, out IntPtr processId);
+        internal static extern uint GetWindowThreadProcessId(IntPtr hWnd, out int processId);
 
-        internal delegate bool EnumWindowsCallback(IntPtr hWnd, int lParam);
+        internal delegate bool EnumWindowsCallback(IntPtr hWnd, IntPtr lParam);
 
         [DllImport("user32.dll")]
         internal static extern void EnumChildWindows(IntPtr hWnd, EnumWindowsCallback lpEnumFunc, IntPtr lParam);
 
-        [DllImport("user32.dll")]
-        internal static extern int SetWindowLong(HandleRef hWnd, int nIndex, HandleRef dwNewLong);
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", ExactSpelling = true)]
+        private static extern IntPtr SetWindowLongPtr(HandleRef hWnd, int nIndex, HandleRef dwNewLong);
 
         internal static void SetOwner(IWin32Window child, IWin32Window owner)
         {
-            NativeMethods.SetWindowLong(new HandleRef(child, child.Handle), -8, new HandleRef(owner, owner.Handle));
+            SetWindowLongPtr(new HandleRef(child, child.Handle), -8, new HandleRef(owner, owner.Handle));
         }
 
         [DllImport("User32.dll")]
@@ -308,7 +308,7 @@ namespace ZachJohnson.Promptu.WpfUI
             public uint uCallbackMessage;
             public ABE uEdge;
             public RECT rc;
-            public int lParam;
+            public IntPtr lParam;
 
             public static APPBARDATA NewAPPBARDATA()
             {
@@ -357,41 +357,11 @@ namespace ZachJohnson.Promptu.WpfUI
         [DllImport("user32.dll")]
         internal static extern IntPtr GetActiveWindow();
 
-        [DllImport("user32.dll", EntryPoint = "GetWindowLong")]
-        private static extern int GetWindowLongPtr32(IntPtr hWnd, int nIndex);
+        [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW", ExactSpelling = true)]
+        internal static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex);
 
-        [DllImport("user32.dll", EntryPoint = "GetWindowLongPtr")]
-        private static extern int GetWindowLongPtr64(IntPtr hWnd, int nIndex);
-
-        internal static int GetWindowLongPtr(IntPtr hWnd, int nIndex)
-        {
-            if (IntPtr.Size == 8)
-            {
-                return GetWindowLongPtr64(hWnd, nIndex);
-            }
-            else
-            {
-                return GetWindowLongPtr32(hWnd, nIndex);
-            }
-        }
-
-        internal static IntPtr SetWindowLongPtr(IntPtr hWnd, int nIndex, int dwNewLong)
-        {
-            if (IntPtr.Size == 8)
-            {
-                return SetWindowLongPtr64(hWnd, nIndex, (IntPtr)dwNewLong);
-            }
-            else
-            {
-                return new IntPtr(SetWindowLong32(hWnd, nIndex, dwNewLong));
-            }
-        }
-
-        [DllImport("user32.dll", EntryPoint = "SetWindowLong")]
-        private static extern int SetWindowLong32(IntPtr hWnd, int nIndex, int dwNewLong);
-
-        [DllImport("user32.dll", EntryPoint = "SetWindowLongPtr")]
-        private static extern IntPtr SetWindowLongPtr64(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", ExactSpelling = true)]
+        internal static extern IntPtr SetWindowLongPtr(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
 
         [DllImport("user32.dll")]
         internal static extern bool SetWindowPos(IntPtr hwnd, IntPtr hwndInsertAfter, int x, int y, int width, int height, uint flags);

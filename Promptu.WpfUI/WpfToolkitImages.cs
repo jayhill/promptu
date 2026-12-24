@@ -533,7 +533,7 @@ namespace ZachJohnson.Promptu.WpfUI
             {
                 if (nativeAppIconHandle == IntPtr.Zero)
                 {
-                    string fileName = System.Reflection.Assembly.GetEntryAssembly().Location;
+                    string fileName = System.Windows.Forms.Application.ExecutablePath;
 
                     //NativeMethods.SHFILEINFO fileInfo = new NativeMethods.SHFILEINFO();
                     //uint flags = NativeMethods.SHGFI_ICON | NativeMethods.SHGFI_USEFILEATTRIBUTES;
@@ -576,7 +576,7 @@ namespace ZachJohnson.Promptu.WpfUI
                     }
                 }
 
-                if (nativeAppIconHandle == null)
+                if (nativeAppIconHandle == IntPtr.Zero)
                 {
                     nativeAppIconHandle = StandardImages.Icon.GetHicon();
                 }

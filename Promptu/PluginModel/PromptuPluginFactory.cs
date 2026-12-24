@@ -83,10 +83,10 @@ namespace ZachJohnson.Promptu.PluginModel
             List<WeakReference<UIMenuItem>> itemsToRemove = new List<WeakReference<UIMenuItem>>();
             foreach (WeakReference<UIMenuItem> item in this.ownedMenuItems)
             {
-                UIMenuItem realItem = item.Target;
-                if (realItem == null)
+                if (!item.TryGetTarget(out var realItem))
                 {
                     itemsToRemove.Add(item);
+                    continue;
                 }
 
                 realItem.OverrideAsUnavailable = value;

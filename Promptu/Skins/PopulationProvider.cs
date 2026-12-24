@@ -1071,23 +1071,16 @@ namespace ZachJohnson.Promptu.Skins
                                     int amountLeft = 10;
 
                                     CommandValidation validation = new CommandValidation(command, list, null);
-                                    ParameterlessVoid validate = new ParameterlessVoid(validation.ValidateIsFileSystem);
+                                    var validationTask = System.Threading.Tasks.Task.Run(validation.ValidateIsFileSystem);
 
-                                    IAsyncResult asyncResult = validate.BeginInvoke(null, null);
-
-                                    while (!asyncResult.IsCompleted)
+                                    while (amountLeft > 0 && !validationTask.IsCompleted)
                                     {
-                                        if (amountLeft > 0)
-                                        {
-                                            progressBox.Value++;
-                                            amountLeft--;
-                                            progressBox.Refresh();
-                                            //System.Threading.Thread.Sleep(5);
-                                        }
-                                        //System.Threading.Thread.Sleep();
+                                        progressBox.Value++;
+                                        amountLeft--;
+                                        progressBox.Refresh();
                                     }
 
-                                    validate.EndInvoke(asyncResult);
+                                    validationTask.GetAwaiter().GetResult();
 
                                     if (amountLeft > 0)
                                     {

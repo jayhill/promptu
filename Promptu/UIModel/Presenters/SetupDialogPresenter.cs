@@ -813,24 +813,20 @@ namespace ZachJohnson.Promptu.UIModel.Presenters
 
         private void NewProfileButtonClick(object sender, EventArgs e)
         {
-            Profile newProfile = null;
-            while (newProfile == null)
+            Profile newProfile = Profile.CreateNewFromUI();
+            if (newProfile == null) return;
+
+            NewUserDialogPresenter dialog = new NewUserDialogPresenter(NewUserDialogContext.NewProfile);
+            if (dialog.ShowDialog() != UIDialogResult.OK)
             {
-                newProfile = Profile.CreateNewFromUI();
-
-                NewUserDialogPresenter dialog = new NewUserDialogPresenter(NewUserDialogContext.NewProfile);
-
-                if (dialog.ShowDialog() != UIDialogResult.OK)
-                {
-                    InternalGlobals.SyncSynchronizer.CancelSyncsAndWait();
-                    InternalGlobals.ProfilePlacemarks.Remove(newProfile.FolderName);
-                    newProfile.Directory.Delete();
-                    return;
-                }
-
-                newProfile.Name = dialog.ProfileName;
-                dialog.HotkeyPresenter.ImpartTo(newProfile.Hotkey);
+                InternalGlobals.SyncSynchronizer.CancelSyncsAndWait();
+                InternalGlobals.ProfilePlacemarks.Remove(newProfile.FolderName);
+                newProfile.Directory.Delete();
+                return;
             }
+
+            newProfile.Name = dialog.ProfileName;
+            dialog.HotkeyPresenter.ImpartTo(newProfile.Hotkey);
 
             this.updating = true;
             //PromptuSettings.Profiles.Add(newProfile);
@@ -1681,7 +1677,7 @@ namespace ZachJohnson.Promptu.UIModel.Presenters
         {
             try
             {
-                System.Diagnostics.Process.Start("www.PromptuLauncher.com");
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://www.promptulauncher.com/") { UseShellExecute = true });
             }
             catch (System.ComponentModel.Win32Exception)
             {
@@ -1987,7 +1983,7 @@ namespace ZachJohnson.Promptu.UIModel.Presenters
         {
             try
             {
-                System.Diagnostics.Process.Start(PromptuUtilities.SanitizeContactLink(link));
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(PromptuUtilities.SanitizeContactLink(link)) { UseShellExecute = true });
             }
             catch (FileNotFoundException)
             {
