@@ -69,6 +69,7 @@
     <Compile Include="Globals.cs" />
     <Compile Include="GlobalSettings.cs" />
     <Compile Include="GitHubReleases.cs" />
+    <Compile Include="Updates\*.cs" />
     <Compile Include="IconLoadOrder.cs" />
     <Compile Include="IconCache.cs" />
     <Compile Include="FaviconCache.cs" />

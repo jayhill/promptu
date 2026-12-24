@@ -17,6 +17,7 @@ using ZachJohnson.Promptu.PluginModel;
 using ZachJohnson.Promptu.PluginModel.Internals;
 using System.ComponentModel;
 using System.Globalization;
+using ZachJohnson.Promptu.Updates;
 
 namespace ZachJohnson.Promptu
 {
@@ -44,7 +45,7 @@ namespace ZachJohnson.Promptu
                 using var client = PromptuHttp.Create(DefaultUserAgent, settings.Proxy);
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
                 var release = await GitHubReleases.FindUpdateAsync(client, AppVersion.Display,
-                    settings.CheckForPreReleaseUpdates, timeout.Token).ConfigureAwait(false);
+                    settings.CheckForPreReleaseUpdates, timeout.Token, UpdateAsset.InstalledPackage(AppContext.BaseDirectory)).ConfigureAwait(false);
 
                 string reminder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                     "Promptu", "LastUpdatePrompt");
@@ -87,8 +88,10 @@ namespace ZachJohnson.Promptu
 
         private static void OfferRelease(PromptuRelease release, string reminder)
         {
-            var dialog = new UpdateAvailableDialogPresenter(release.Version.ToString());
-            if (dialog.ShowDialog() != UIDialogResult.OK)
+            using var dialog = new UpdateAvailableDialogPresenter(release);
+            var result = dialog.ShowDialog();
+            if (dialog.Restarting) return;
+            if (result != UIDialogResult.OK)
             {
                 try
                 {

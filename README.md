@@ -70,7 +70,19 @@ To prepare a release:
 
 Promptu checks [GitHub Releases](https://github.com/jayhill/promptu/releases) on startup and daily while running. You can also choose **Check for updates** in Setup. Stable builds skip prereleases unless you opt in under **Options → Updates**. Prerelease builds include both channels. Drafts are ignored. **Remind me later** pauses automatic prompts for seven days; manual checks still work.
 
-**View release on GitHub** opens the release page in your browser. Promptu does not install the ZIP or replace your files. Choose the same architecture and package type you use today. Extract the entire ZIP into a fresh, writable folder. Exit Promptu, back up the old folder and `%LOCALAPPDATA%\Promptu`, then copy your `Profiles`, `Config`, `AssemblyCache` and any local `Shared Lists` into the new folder. Preserve the new `Common` files and add only trusted custom dependencies. Check shared-list paths and startup shortcuts before switching. Keep the previous folder for rollback. Plugin updates use their own feeds.
+**Download update** appears when GitHub provides a matching Compact or Standalone ZIP with a SHA-256 digest for the running architecture. Promptu downloads into a temporary folder and checks the size, digest, archive paths, architecture and version. The digest comes from GitHub and is not an independent publisher signature. **View release on GitHub** remains available for manual downloads.
+
+Save open edits and close other copies sharing the same folder, especially on OneDrive. Choose **Install and restart** to approve the switch. The staged executable runs as a helper, waits for the original process to exit cleanly, replaces the files shipped in the ZIP, applies pending data migrations and restarts the installed launcher. No administrator privileges or persistent background service are required. The installation folder must be writable.
+
+- Package replacement leaves `Profiles`, `Config`, `AssemblyCache`, `Shared Lists`, `Common/Plugins`, `Common/CommonFunctions.dll` and other files absent from the ZIP alone. It does not remove obsolete files.
+- A failed replacement, migration or early exit before startup confirmation triggers rollback. Keep an independent backup: power loss, a terminated helper, file locks or simultaneous edits from another computer can prevent recovery. Check `.promptu-backup-*` in the installation directory before retrying a failed update.
+- For a manual upgrade, extract the ZIP to a fresh folder. Exit Promptu, back up the old folder and `%LOCALAPPDATA%\Promptu`, then copy the data folders and trusted custom dependencies into the new folder. Preserve the new files in `Common`. Plugin updates use their own feeds.
+
+### Data migration hook
+
+Register ordered `DataMigration` steps in `Promptu/Updates/DataMigration.cs` starting at schema 1. The original layout is schema 0. Each step receives a working directory containing copies of `Profiles` and `Config`. Use paths relative to that directory, validate the result, and throw on failure. Steps can reorganize folders or convert individual files, such as value lists. They must not use the live profile or write outside the working directory.
+
+Only pending steps run, in sequence, before Promptu reads settings. The new schema is recorded in `Config/Promptu.schema` in the working copy. Successful migrations retain the original folders in `.promptu-backup-*`. Manual ZIP upgrades use the same migration hook at startup. No format changes are registered yet.
 
 ## Background
 
