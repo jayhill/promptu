@@ -83,6 +83,9 @@ internal static class UpdateCoordinator
             if (installed == null || installed != UpdateAsset.InstalledPackage(payload))
                 throw new InvalidDataException("Promptu package types do not match.");
 
+            string assembly = installed.EndsWith("-compact", StringComparison.Ordinal) ? "Common/ref/Promptu.dll" : "Promptu.dll";
+            string previousVersion = FileVersionInfo.GetVersionInfo(Path.Combine(root, assembly)).ProductVersion;
+
             ready.Set();
             if (!proceed.WaitOne(120000)) return true;
             if (!parent.WaitForExit(120000) || parent.ExitCode != 0)
@@ -91,7 +94,7 @@ internal static class UpdateCoordinator
             using var mutex = new Mutex(true, "Promptu", out bool exclusive);
             if (!exclusive) throw new IOException("Another copy of Promptu is running. No update was applied.");
 
-            new UpdateTransaction(root).Run(payload, DataMigration.Steps, () =>
+            new UpdateTransaction(root, previousVersion).Run(payload, DataMigration.Steps, () =>
             {
                 mutex.Dispose(); // The installed copy must now be able to take the single-instance mutex.
                 using var restarted = Launch(root, Confirm, id);

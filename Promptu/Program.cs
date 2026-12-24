@@ -139,9 +139,10 @@ namespace ZachJohnson.Promptu
             }
 
             // Manual ZIP upgrades must pass the same schema gate before any settings load.
+            var startup = new UpdateTransaction(AppContext.BaseDirectory);
             try
             {
-                new UpdateTransaction(AppContext.BaseDirectory).Run(null, DataMigration.Steps, () => true);
+                startup.PrepareManualUpgrade(DataMigration.Steps);
             }
             catch (Exception error)
             {
@@ -246,8 +247,11 @@ namespace ZachJohnson.Promptu
                 using (NotifyIconPresenter notifyIconPresenter = BoostrapPromptu(oldVersion))
                 {
                     notifyIconPresenter.NotifyIcon.Show();
-                    PromptHandler.GetInstance().InvokeOnMainThreadAsync(
-                        new ParameterlessVoid(() => UpdateCoordinator.ConfirmStartup(args)));
+                    PromptHandler.GetInstance().InvokeOnMainThreadAsync(new ParameterlessVoid(() =>
+                    {
+                        UpdateCoordinator.ConfirmStartup(args);
+                        startup.ConfirmStartup();
+                    }));
 
                     if (listOfCommandToEdit != null)
                     {

@@ -2,23 +2,34 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 
 namespace ZachJohnson.Promptu.Updates;
 
 // All backups live on the installation volume so renames do not cross disks.
-internal sealed class UpdateTransaction(string root)
+internal sealed class UpdateTransaction(string root, string previousVersion = null)
 {
     private readonly Stack<Action> undo = new();
     private readonly string backup = Path.Combine(root, ".promptu-backup-" + Guid.NewGuid().ToString("N"));
-    private bool migrated;
+    private MigrationBackup archive;
 
     internal void Run(string payload, IReadOnlyList<DataMigration> migrations, Func<bool> start)
+    {
+        Prepare(payload, migrations, start);
+        ConfirmStartup();
+    }
+
+    // A manual ZIP upgrade has no supervising helper. Keep recovery data until
+    // the app has loaded the profile and entered the UI message loop.
+    internal void PrepareManualUpgrade(IReadOnlyList<DataMigration> migrations) => Prepare(null, migrations, null);
+
+    private void Prepare(string payload, IReadOnlyList<DataMigration> migrations, Func<bool> start)
     {
         try
         {
             if (payload != null) ReplaceApplication(payload);
             Migrate(migrations);
-            if (!start()) throw new IOException("The updated launcher closed before completing startup.");
+            if (start != null && !start()) throw new IOException("The updated launcher closed before completing startup.");
         }
         catch (Exception failure)
         {
@@ -32,15 +43,35 @@ internal sealed class UpdateTransaction(string root)
                 throw new AggregateException($"Rollback was incomplete. Keep the recovery files in {backup}.", errors);
             throw;
         }
+    }
 
-        // Keep pre-migration user data. Cleanup failures must never undo a running update.
-        if (!migrated && Directory.Exists(backup))
+    internal void ConfirmStartup()
+    {
+        // The launcher is running. Cleanup must never trigger a rollback at this point.
+        undo.Clear();
+        if (!Directory.Exists(backup)) return;
+        CleanUp(Path.Combine(backup, "application"));
+        try
         {
-            try { Directory.Delete(backup, true); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                System.Diagnostics.Trace.TraceWarning("Backup retained at {0}: {1}", backup, ex.Message);
-            }
+            archive?.Complete();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Trace.TraceWarning("Migration recovery data retained at {0}: {1}", backup, ex.Message);
+            return;
+        }
+        CleanUp(backup);
+    }
+
+    private static void CleanUp(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path)) Directory.Delete(path, true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Trace.TraceWarning("Backup retained at {0}: {1}", path, ex.Message);
         }
     }
 
@@ -63,13 +94,16 @@ internal sealed class UpdateTransaction(string root)
         // Overlay only files in the release. Unrelated files never enter the transaction.
         foreach (string file in files.OrderBy(file => file == "Promptu.exe"))
         {
+            string source = Path.Combine(payload, file);
             string target = Path.Combine(root, file);
-            string original = Path.Combine(backup, file);
+            string original = Path.Combine(backup, "application", file);
             if (Directory.Exists(target)) throw new IOException($"A directory occupies the file path {target}.");
+            // Most standalone runtime files are unchanged between application releases.
+            if (File.Exists(target) && SameContents(source, target)) continue;
             Directory.CreateDirectory(Path.GetDirectoryName(target));
             Directory.CreateDirectory(Path.GetDirectoryName(original));
             string temporary = Path.Combine(backup, "incoming.tmp");
-            File.Copy(Path.Combine(payload, file), temporary);
+            File.Copy(source, temporary);
             if (File.Exists(target))
             {
                 File.Replace(temporary, target, original);
@@ -81,6 +115,14 @@ internal sealed class UpdateTransaction(string root)
                 undo.Push(() => File.Delete(target));
             }
         }
+    }
+
+    private static bool SameContents(string source, string target)
+    {
+        using var incoming = File.OpenRead(source);
+        using var installed = File.OpenRead(target);
+        return incoming.Length == installed.Length &&
+            SHA256.HashData(incoming).SequenceEqual(SHA256.HashData(installed));
     }
 
     private void Migrate(IReadOnlyList<DataMigration> migrations)
@@ -106,6 +148,7 @@ internal sealed class UpdateTransaction(string root)
             }
         }
 
+        archive = MigrationBackup.Create(root, workspace, previousVersion, current, migrations.Count);
         for (int i = current; i < migrations.Count; i++)
         {
             if (migrations[i].Schema != i + 1) throw new InvalidDataException("Missing or unordered data migration.");
@@ -125,6 +168,5 @@ internal sealed class UpdateTransaction(string root)
             Directory.Move(Path.Combine(workspace, name), target);
             undo.Push(() => Directory.Move(target, Path.Combine(workspace, name)));
         }
-        migrated = true;
     }
 }

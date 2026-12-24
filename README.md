@@ -82,7 +82,15 @@ Save open edits and close other copies sharing the same folder, especially on On
 
 Register ordered `DataMigration` steps in `Promptu/Updates/DataMigration.cs` starting at schema 1. The original layout is schema 0. Each step receives a working directory containing copies of `Profiles` and `Config`. Use paths relative to that directory, validate the result, and throw on failure. Steps can reorganize folders or convert individual files, such as value lists. They must not use the live profile or write outside the working directory.
 
-Only pending steps run, in sequence, before Promptu reads settings. The new schema is recorded in `Config/Promptu.schema` in the working copy. Successful migrations retain the original folders in `.promptu-backup-*`. Manual ZIP upgrades use the same migration hook at startup. No format changes are registered yet.
+Only pending steps run, in sequence, before Promptu reads settings. The new schema is recorded in `Config/Promptu.schema` in the working copy. Manual ZIP upgrades use the same migration hook at startup. No format changes are registered yet.
+
+### Backups and recovery
+
+Ordinary updates skip identical files and keep the previous copies of changed binaries until the new launcher confirms startup. An update that changes the data schema also creates and verifies a compressed snapshot of the original `Profiles/` and `Config/` before migration. After startup succeeds, Promptu removes the temporary binaries and retains the five newest automatic snapshots in `Backups/Automatic/`. The ZIP name includes a UTC timestamp, target version and schema transition. `backup-manifest.yaml` records the versions and migration steps. A manual ZIP upgrade may have an unknown previous application version.
+
+These archives contain personal settings and history in unencrypted form. They exclude the application, assembly cache, plugin binaries, shared-list destinations and `%LOCALAPPDATA%` state. Keep independent backups of those as needed. Save manual archives outside `Backups/Automatic/`. Failed or interrupted updates may leave `.promptu-backup-*` recovery directories; automatic retention never deletes them.
+
+To restore, exit Promptu on every machine using the installation, pause folder synchronization and back up the current data. Extract the archive to a separate location. In a test copy of the installation, **replace both `Profiles/` and `Config/` together**, including the archived schema marker if present. Merging folders could leave a newer marker behind and prevent required migrations. Start Promptu with shared-list destinations disconnected and verify your data before switching over. The source ZIP stays unchanged.
 
 ## Background
 
