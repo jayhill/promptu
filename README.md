@@ -9,7 +9,18 @@ dotnet build Promptu.sln -c Release -p:Platform=x64
 dotnet build Promptu.sln -c Release -p:Platform=ARM64
 ```
 
-The default platform is x64. Copy the entire `Promptu/bin/Release/net10.0-windows/win-x64/` or `win-arm64/` directory to a writable folder on Windows. Install the matching **.NET 10 Desktop Runtime** and run `Promptu.exe`. Building or publishing the launcher project alone omits `Common/Promptu.WpfUI.dll`.
+The default platform is x64. A regular solution build requires the matching **.NET 10 Desktop Runtime** on Windows. Run `Promptu.exe` from `Promptu/bin/Release/net10.0-windows/win-x64/` or `win-arm64/`.
+
+## Publishing a self-contained Windows build
+
+Publish the launcher project from the repository root. Publishing automatically builds the WPF library and includes it at `Common/Promptu.WpfUI.dll`.
+
+```powershell
+dotnet publish Promptu/Promptu.csproj -c Release -r win-x64 --self-contained true -o publish/win-x64
+dotnet publish Promptu/Promptu.csproj -c Release -r win-arm64 --self-contained true -o publish/win-arm64
+```
+
+Copy the **entire** matching publish folder to a writable location on Windows and run `Promptu.exe`. These folders include the .NET 10 Desktop Runtime, so no separate runtime installation is required.
 
 ## Running the core tests
 
