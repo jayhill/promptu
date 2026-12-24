@@ -11,16 +11,23 @@ dotnet build Promptu.sln -c Release -p:Platform=ARM64
 
 The default platform is x64. A regular solution build requires the matching **.NET 10 Desktop Runtime** on Windows. Run `Promptu.exe` from `Promptu/bin/Release/net10.0-windows/win-x64/` or `win-arm64/`.
 
-## Publishing a self-contained Windows build
+## Publishing for Windows
 
-Publish the launcher project from the repository root. Publishing automatically builds the WPF library and includes it at `Common/Promptu.WpfUI.dll`.
+Choose a publish profile and run the corresponding command from the repository root. Replace `win-x64` with `win-arm64` for ARM64 Windows.
 
 ```powershell
-dotnet publish Promptu/Promptu.csproj -c Release -r win-x64 --self-contained true -o publish/win-x64
-dotnet publish Promptu/Promptu.csproj -c Release -r win-arm64 --self-contained true -o publish/win-arm64
+dotnet publish Promptu/Promptu.csproj -c Release -r win-x64 -p:PublishProfile=Compact
+dotnet publish Promptu/Promptu.csproj -c Release -r win-x64 -p:PublishProfile=Standalone
+dotnet publish Promptu/Promptu.csproj -c Debug -r win-x64 -p:PublishProfile=Debug
 ```
 
-Copy the **entire** matching publish folder to a writable location on Windows and run `Promptu.exe`. These folders include the .NET 10 Desktop Runtime, so no separate runtime installation is required.
+| Profile | Output under `publish/` | Contents | Requires .NET 10 Desktop Runtime |
+| --- | --- | --- | --- |
+| Compact | `compact-x64` or `compact-arm64` | `Promptu.exe` and `Common/` | Yes |
+| Standalone | `standalone-x64` or `standalone-arm64` | Application and bundled Windows Desktop runtime | No |
+| Debug | `debug-x64` or `debug-arm64` | Unbundled application with launcher and UI symbols | Yes |
+
+Copy the **entire** matching folder to a fresh, writable location on Windows and run `Promptu.exe`. Keep `Common/Promptu.WpfUI.dll` beside the launcher in its `Common` subfolder. Compact builds also include `Common/ref/Promptu.dll`, a metadata-only reference assembly used to check plugin compatibility. Leave it in `ref`; the executable contains the running code. Publishing over a different package layout can leave stale files behind. Keep your live profiles outside the build output directories.
 
 ## Running the core tests
 
