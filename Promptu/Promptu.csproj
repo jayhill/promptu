@@ -64,6 +64,8 @@
     <Compile Include="Globals.cs" />
     <Compile Include="GlobalSettings.cs" />
     <Compile Include="IconLoadOrder.cs" />
+    <Compile Include="IconCache.cs" />
+    <Compile Include="FaviconCache.cs" />
     <Compile Include="IconSize.cs" />
     <Compile Include="Int32Encapsulator.cs" />
     <Compile Include="IIndicatesProgress.cs" />

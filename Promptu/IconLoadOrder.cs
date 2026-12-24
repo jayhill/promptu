@@ -1,29 +1,46 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.Text;
+using System.Drawing;
+using System.Threading.Tasks;
 using ZachJohnson.Promptu.SkinApi;
 
-namespace ZachJohnson.Promptu
+namespace ZachJohnson.Promptu;
+
+internal abstract class IconLoadOrder(int indexTo, bool applyNamespaceOverlay = false)
 {
-    internal abstract class IconLoadOrder
+    public abstract Bitmap Read(IconSize size);
+
+    // The WPF context owns the queue and Images. A new filter replaces the
+    // queue, so discard any outstanding result for the previous suggestions.
+    internal static async Task ProcessAsync(Queue<IconLoadOrder> orders, IconSize size,
+        Func<bool> isCurrent, Action<IconLoadOrder, Bitmap> display)
     {
-        private int indexTo;
-
-        public IconLoadOrder(int indexTo)
+        while (orders.TryDequeue(out var order))
         {
-            this.indexTo = indexTo;
+            try
+            {
+                if (!isCurrent()) return;
+                using var bitmap = await Task.Run(() => order.Read(size));
+                if (!isCurrent()) return;
+                if (bitmap != null) display(order, bitmap);
+            }
+            catch (Exception error)
+            {
+                IconCache.Report("suggestion display", error);
+            }
         }
+    }
 
-        public int IndexTo
-        {
-            get { return this.indexTo; }
-        }
+    public void Display(ISuggestionProvider provider, Bitmap bitmap)
+    {
+        var toolkit = InternalGlobals.GuiManager.ToolkitHost;
+        var image = applyNamespaceOverlay
+            ? toolkit.Images.CreateCompositeWithNamespaceOverlay(bitmap)
+            : toolkit.ConvertImage(bitmap);
+        if (image == null) return;
 
-        public void Load(ISuggestionProvider suggestionProvider, IconSize iconSize)
-        {
-            this.LoadCore(suggestionProvider, iconSize);
-        }
-
-        protected abstract void LoadCore(ISuggestionProvider suggestionProvider, IconSize iconSize);
+        while (provider.Images.Count <= indexTo) provider.Images.Add(null);
+        provider.Images[indexTo] = image;
+        provider.RefreshThreadSafe();
     }
 }

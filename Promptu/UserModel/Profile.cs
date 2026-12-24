@@ -1639,74 +1639,27 @@ namespace ZachJohnson.Promptu.UserModel
             {
                 return;
             }
-           // Stopwatch s = new Stopwatch();
-           // s.Start();
-            //TrieList usedIcons = new TrieList(SortMode.Alphabetical);
-            //TrieList usedWebIcons = new TrieList(SortMode.Alphabetical);
-            List<string> usedIcons = new List<string>();//new TrieList(SortMode.Alphabetical);
-            List<string> usedWebIcons = new List<string>();//new TrieList(SortMode.Alphabetical);
-
-            foreach (CompositeItem<Command, List> command in allCommandsAndLists)
+            var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var command in allCommandsAndLists)
             {
-                FileSystemFile? file = command.Item.GetIconPath(command.ListFrom);
-                if (file != null)
+                var path = command.Item.GetIconPath(command.ListFrom);
+                // If the inventory is incomplete, keep the cache until the next refresh.
+                if (path == null || this != InternalGlobals.CurrentProfile) return;
+                used.Add(path.Value.Path);
+            }
+
+            Purge(IconCacheDirectory.Path, "*.png");
+            Purge(IconCacheDirectory + "web", "*.ico");
+
+            void Purge(string directory, string pattern)
+            {
+                if (!System.IO.Directory.Exists(directory)) return;
+                foreach (string path in System.IO.Directory.EnumerateFiles(directory, pattern))
                 {
-                    string fileName = file.Value.Name.ToUpperInvariant();
-                    if (file.Value.GetParentDirectory().Name.ToUpperInvariant() == "WEB")
-                    {
-                        //if (!usedWebIcons.Contains(fileName, CaseSensitivity.Sensitive))
-                        //{
-                            usedWebIcons.Add(fileName);
-                        //}
-                    }
-                    else
-                    {
-                        //if (!usedIcons.Contains(fileName, CaseSensitivity.Sensitive))
-                        //{
-                            usedIcons.Add(file.Value.Name.ToUpperInvariant());
-                        //}
-                    }
+                    if (!used.Contains(path)) IconCache.Try("removing unused file", () => File.Delete(path));
                 }
             }
-
-            try
-            {
-                foreach (FileSystemFile file in this.IconCacheDirectory.GetFiles())
-                {
-                    if (!usedIcons.Contains(file.Name.ToUpperInvariant()))//, CaseSensitivity.Sensitive))
-                    {
-                        file.Delete();
-                    }
-                }
-            }
-            catch (IOException)
-            {
-            }
-
-            FileSystemDirectory webIconCache = this.IconCacheDirectory + "web";
-            try
-            {
-                foreach (FileSystemFile file in webIconCache.GetFiles())
-                {
-                    string name = file.Name.ToUpperInvariant();
-                    if (name != "404.XML" && !usedWebIcons.Contains(name))//, CaseSensitivity.Sensitive))
-                    {
-                        file.Delete();
-                    }
-                }
-            }
-            catch (IOException)
-            {
-            }
-
-            //s.Stop();
-            //Debug.WriteLine(String.Format("Elapsed: {0}", s.ElapsedMilliseconds));
         }
-
-        //private void HandleUpdateAllCachedIconsAsync(object arg)//(object sender, DoWorkEventArgs e)
-        //{
-        //    this.UpdateAllCachedIconsList((List<CompositeItem<Command, List>>)arg);
-        //}
 
         private List<CompositeItem<Command, List>> GetAllCommandsAndLists()
         {
@@ -1729,35 +1682,39 @@ namespace ZachJohnson.Promptu.UserModel
             return commands;
         }
 
-        private void UpdateCachedIconsList(
+        internal void UpdateCachedIconsList(
             List<CompositeItem<Command, List>> commands, 
             bool userInitiated, 
-            DoWorkEventArgs e, 
-            IProgressReporter progressReporter)
+            DoWorkEventArgs e = null,
+            IProgressReporter progressReporter = null)
         {
-            PromptuWebClient webClient = Updater.GetFaviconWebClient();
+            if (!ShowCommandTargetIcons || this != InternalGlobals.CurrentProfile) return;
+            using var favicons = userInitiated || AutoFetchFavicons
+                ? FaviconCache.Create(WebIconLastModifiedDictionary, userInitiated) : null;
 
             for (int i = 0; i < commands.Count; i++)
             {
-                if (e != null && e.Cancel)
+                if (e?.Cancel == true || !ShowCommandTargetIcons || this != InternalGlobals.CurrentProfile)
                 {
-                    return;
+                    break;
                 }
 
                 CompositeItem<Command, List> command = commands[i];
 
-                command.Item.UpdateCacheIcon(command.ListFrom, userInitiated, webClient);
+                command.Item.UpdateCacheIcon(command.ListFrom, this, userInitiated || AutoFetchFavicons ? favicons : null);
 
                 if (progressReporter != null)
                 {
                     progressReporter.ReportProgress(((double)(i + 1) / ((double)commands.Count)) * 100);
                 }
             }
+
+            if (favicons != null) WebIconLastModifiedDictionary.Save();
         }
 
         private void UpdateAllCachedIcons(object userInitiated)
         {
-            this.UpdateAllCachedIcons((bool)userInitiated, true, null, null);
+            IconCache.Try("background refresh", () => UpdateAllCachedIcons((bool)userInitiated, true, null, null));
         }
 
         internal void UpdateAllCachedIcons(bool userInitiated, bool purge, DoWorkEventArgs e, IProgressReporter progressReporter)
@@ -1776,7 +1733,7 @@ namespace ZachJohnson.Promptu.UserModel
 
             if (purge)
             {
-                this.PurgeUnusedCachedIcons(allCommandsAndLists);
+                IconCache.Try("cache cleanup", () => PurgeUnusedCachedIcons(allCommandsAndLists));
 
                 if (e != null && e.Cancel)
                 {
@@ -1785,8 +1742,6 @@ namespace ZachJohnson.Promptu.UserModel
             }
 
             this.UpdateCachedIconsList(allCommandsAndLists, userInitiated, e, progressReporter);
-            this.WebIconLastModifiedDictionary.Save();
-            //PromptHandler.GetInstance().NotifySuggestionAffectingChange();
         }
 
         internal void DeleteLockFile()

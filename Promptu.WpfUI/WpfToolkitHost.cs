@@ -576,9 +576,15 @@ namespace ZachJohnson.Promptu.WpfUI
 
             if (fileInfo.hIcon != IntPtr.Zero)
             {
-                Icon icon = (Icon)Icon.FromHandle(fileInfo.hIcon).Clone();
-                NativeMethods.DestroyIcon(fileInfo.hIcon);
-                return icon;
+                try
+                {
+                    using var icon = Icon.FromHandle(fileInfo.hIcon);
+                    return (Icon)icon.Clone();
+                }
+                finally
+                {
+                    NativeMethods.DestroyIcon(fileInfo.hIcon);
+                }
             }
 
             return null;

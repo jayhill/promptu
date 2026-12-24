@@ -18,8 +18,6 @@ using System.Globalization;
 using System.Drawing;
 using System.IO;
 using System.IO.Extensions;
-using System.Net;
-using System.Runtime.InteropServices;
 
 namespace ZachJohnson.Promptu.UserModel
 {
@@ -50,8 +48,7 @@ namespace ZachJohnson.Promptu.UserModel
         private string[] nameAliases;
         private bool? isFileSystemCommand;
         private CommandParameterMetaInfoCollection parametersMetaInfo;
-        private FileSystemFile? iconPath;
-        private bool cachedIconPath;
+        private volatile string iconPath;
 
         static Command()
         {
@@ -398,46 +395,46 @@ namespace ZachJohnson.Promptu.UserModel
 
         public FileSystemFile? GetIconPath(List listFrom)
         {
-            FileSystemFile? iconPath = this.iconPath;
-            if (!this.cachedIconPath)
+            var profile = InternalGlobals.CurrentProfile;
+            if (profile == null || !profile.ShowCommandTargetIcons) return null;
+            if (iconPath != null) return new FileSystemFile(iconPath);
+
+            try
             {
-                string iconTargetBase = this.GetIconTargetBase(listFrom);
+                string target = GetIconTargetBase(listFrom);
+                return GetCacheFile(profile, listFrom, target);
+            }
+            catch (Exception error)
+            {
+                IconCache.Report("resolving cache path", error);
+                return null;
+            }
+        }
 
-                Uri uri;
-                if (Uri.TryCreate(iconTargetBase, UriKind.Absolute, out uri) 
-                    && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+        private static bool IsWebTarget(string target, out Uri uri) =>
+            Uri.TryCreate(target, UriKind.Absolute, out uri) &&
+            (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+
+        private FileSystemFile GetCacheFile(Profile profile, List listFrom, string target)
+        {
+            string path;
+            if (IsWebTarget(target, out var uri))
+            {
+                var host = new StringBuilder();
+                foreach (char c in uri.Host.ToUpperInvariant())
                 {
-                    StringBuilder fileName = new StringBuilder();
-                    foreach (char c in uri.Host.ToUpperInvariant())
-                    {
-                        if (!invalidPathChars.Contains(c))
-                        {
-                            fileName.Append(c);
-                        }
-                    }
-
-                    fileName.Append(".ico");
-
-                    iconPath = InternalGlobals.CurrentProfile.IconCacheDirectory
-                        + String.Format("{0}web{0}{1}", Path.DirectorySeparatorChar, fileName.ToString());
-                }
-                else
-                {
-                    iconPath = InternalGlobals.CurrentProfile.IconCacheDirectory + (this.GetIconId(listFrom) + ".png");
+                    if (!invalidPathChars.Contains(c)) host.Append(c);
                 }
 
-                this.cachedIconPath = true;
-                this.iconPath = iconPath;
+                path = Path.Combine(profile.IconCacheDirectory.Path, "web", host + ".ico");
+            }
+            else
+            {
+                path = profile.IconCacheDirectory + (GetIconId(listFrom) + ".png");
             }
 
-            return iconPath;
-            //return InternalGlobals.CurrentProfile.IconCacheDirectory + (this.GetIconId(listFrom) + ".png");
-            //if (iconFile.Exists)
-            //{
-            //    return (Bitmap)Bitmap.FromFile(iconFile);
-            //}
-
-            //return null;
+            iconPath = path;
+            return path;
         }
 
         private string GetIconTargetBase(List listFrom)
@@ -527,214 +524,39 @@ namespace ZachJohnson.Promptu.UserModel
 
             BackgroundWorker worker = new BackgroundWorker();
             worker.DoWork += HandleUpdateCacheIconAsync;
-            worker.RunWorkerAsync(listFrom);
+            worker.RunWorkerAsync((listFrom, InternalGlobals.CurrentProfile));
         }
 
         private void HandleUpdateCacheIconAsync(object sender, DoWorkEventArgs e)
         {
-            this.UpdateCacheIcon((List)e.Argument, false, Updater.GetFaviconWebClient());
-            InternalGlobals.CurrentProfile.WebIconLastModifiedDictionary.Save();
+            var (list, profile) = ((List, Profile))e.Argument;
+            profile.UpdateCachedIconsList([new CompositeItem<Command, List>(this, list)], false);
         }
 
-        internal void UpdateCacheIcon(List listFrom, bool userInitiated, PromptuWebClient webClient)
+        internal void UpdateCacheIcon(List listFrom, Profile profile, FaviconCache favicons)
         {
-            if (!InternalGlobals.CurrentProfile.ShowCommandTargetIcons)
+            IconCache.Try("command refresh", () =>
             {
-                return;
-            }
+                string target = GetIconTargetBase(listFrom);
+                if (string.IsNullOrWhiteSpace(target)) return;
+                if (target.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
+                    target = Shortcut.FromFile(target).Target;
 
-            string iconTarget = this.GetIconTargetBase(listFrom);
-
-            if (iconTarget == null)
-            {
-                return;
-            }
-
-            if (iconTarget.EndsWith(".lnk"))
-            {
-                try
+                if (IsWebTarget(target, out var uri))
                 {
-                    Shortcut shortcut = Shortcut.FromFile(iconTarget);
-                    iconTarget = shortcut.Target;
-                }
-                catch (InvalidComObjectException)
-                {
-                }
-            }
-
-            //Debug.WriteLine(String.Format("Loading icon for {0}", iconTarget));
-
-            Uri uri;
-            if (Uri.TryCreate(iconTarget, UriKind.Absolute, out uri))
-            {
-                if (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
-                {
-                    if (!userInitiated && !InternalGlobals.CurrentProfile.AutoFetchFavicons)
-                    {
-                        return;
-                    }
-
-                    UriBuilder builder = new UriBuilder();
-                    builder.Host = uri.Host;
-                    builder.Scheme = uri.Scheme;
-                    builder.Path = "favicon.ico";
-
-                    //PromptuWebClient client = Updater.GetDefaultWebClient();
-
-                    FileSystemFile? cacheFile = this.GetIconPath(listFrom);//InternalGlobals.CurrentProfile.IconCacheDirectory + (id + ".png");
-
-                    if (cacheFile == null)
-                    {
-                        return;
-                    }
-
-                    cacheFile.Value.GetParentDirectory().CreateIfDoesNotExist();
-
-                    DateTime? lastModified = null;
-
-                    try
-                    {
-                        lastModified = File.GetLastWriteTime(cacheFile);
-                    }
-                    catch (UnauthorizedAccessException)
-                    {
-                    }
-                    catch (ArgumentException)
-                    {
-                    }
-                    catch (IOException)
-                    {
-                    }
-                    catch (NotSupportedException)
-                    {
-                    }
-
-                    //if (lastModified == null)
-                    //{
-                        DateTime cachedModifiedTime;
-
-                        if (InternalGlobals.CurrentProfile.WebIconLastModifiedDictionary.TryGetValue(
-                            cacheFile.Value.NameWithoutExtension,
-                            out cachedModifiedTime))
-                        {
-                            lastModified = cachedModifiedTime;
-                        }
-                    //}
-
-                    if (lastModified != null)
-                    {
-                        if (lastModified.Value.AddDays(7) > DateTime.Now)
-                        {
-                            return;
-                        }
-                    }
-
-                    try
-                    {
-                        HttpWebRequest request = (HttpWebRequest)HttpWebRequest.Create(builder.Uri);
-                        request.UserAgent = webClient.UserAgent;
-                        request.Proxy = webClient.Proxy;
-                        request.IfModifiedSince = lastModified ?? DateTime.MinValue;
-
-                        if (userInitiated)
-                        {
-                            request.Timeout = 2000;
-                        }
-
-                        HttpWebResponse response = (HttpWebResponse)request.GetResponse();
-
-                        using (Stream s = response.GetResponseStream())
-                        using (FileStream cacheFileStream = new FileStream(cacheFile, FileMode.Create, FileAccess.Write))
-                        //using (MemoryStream localStream = new MemoryStream())
-                        {
-                            s.TransferTo(cacheFileStream);
-                            //try
-                            //{
-                            //    localStream.Position = 0;
-                            //    Icon icon = new Icon(localStream, new Size(32, 32));
-                            //    icon.ToBitmap().Save(cacheFile);
-                            //}
-                            //catch (ArgumentException)
-                            //{
-                            //    try
-                            //    {
-                            //        localStream.Position = 0;
-                            //        Bitmap bitmap = (Bitmap)Bitmap.FromStream(localStream);
-                            //        cacheFile.Value.GetParentDirectory().CreateIfDoesNotExist();
-                            //        bitmap.Save(cacheFile);
-                            //    }
-                            //    catch (ArgumentException)
-                            //    {
-                            //    }
-                            //}
-                        }
-
-                        InternalGlobals.CurrentProfile.WebIconLastModifiedDictionary.Remove(cacheFile.Value.NameWithoutExtension);
-                    }
-                    catch (WebException ex)
-                    {
-                        HttpWebResponse response = ex.Response as HttpWebResponse;
-
-                        if (response != null && 
-                            (response.StatusCode == HttpStatusCode.NotFound || response.StatusCode == HttpStatusCode.NotModified))
-                        {
-                            if (cacheFile.Value.Exists)
-                            {
-                                cacheFile.Value.Touch();
-                            }
-                            else
-                            {
-                                InternalGlobals.CurrentProfile.WebIconLastModifiedDictionary.Set(cacheFile.Value.NameWithoutExtension, DateTime.Now);
-                            }
-                        }
-                    }
-                    catch (Exception)
-                    {
-                    }
-                }
-            }
-
-            string id = this.GetIconId(listFrom);
-
-            InternalGlobals.CurrentProfile.IconCacheDirectory.CreateIfDoesNotExist();
-            if (File.Exists(iconTarget))
-            {
-                Icon icon = InternalGlobals.GuiManager.ToolkitHost.ExtractFileIcon(iconTarget, IconSize.Large);
-                if (icon == null)
-                {
+                    favicons?.Refresh(uri, GetCacheFile(profile, listFrom, target));
                     return;
                 }
 
-                try
-                {
-                    icon.ToBitmap().Save(InternalGlobals.CurrentProfile.IconCacheDirectory + (id + ".png"));
-                }
-                catch (ExternalException)
-                {
-                }
-                catch (IOException)
-                {
-                }
-            }
-            else if (Directory.Exists(iconTarget))
-            {
-                Icon icon = InternalGlobals.GuiManager.ToolkitHost.ExtractDirectoryIcon(iconTarget, IconSize.Large);
-                if (icon == null)
-                {
-                    return;
-                }
+                var toolkit = InternalGlobals.GuiManager.ToolkitHost;
+                using Icon icon = File.Exists(target) ? toolkit.ExtractFileIcon(target, IconSize.Large)
+                    : Directory.Exists(target) ? toolkit.ExtractDirectoryIcon(target, IconSize.Large) : null;
+                if (icon == null) return;
 
-                try
-                {
-                    icon.ToBitmap().Save(InternalGlobals.CurrentProfile.IconCacheDirectory + (id + ".png"));
-                }
-                catch (ExternalException)
-                {
-                }
-                catch (IOException)
-                {
-                }
-            }
+                using var bitmap = icon.ToBitmap();
+                IconCache.Replace(GetCacheFile(profile, listFrom, target),
+                    output => bitmap.Save(output, System.Drawing.Imaging.ImageFormat.Png));
+            });
         }
 
         public ValueListCollection GetValueListDependencies(ValueListCollection allValueLists)

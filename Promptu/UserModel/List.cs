@@ -754,7 +754,6 @@ namespace ZachJohnson.Promptu.UserModel
         private void HandleUpdateCacheIconAsync(object sender, DoWorkEventArgs e)
         {
             this.UpdateAllCachedIcons(false);
-            InternalGlobals.CurrentProfile.WebIconLastModifiedDictionary.Save();
         }
 
         private List<CompositeItem<Command, List>> GetAllCommands()
@@ -772,27 +771,10 @@ namespace ZachJohnson.Promptu.UserModel
             return commands;
         }
 
-        private void UpdateCachedIconsList(List<CompositeItem<Command, List>> commands, bool userInitiated)
-        {
-            PromptuWebClient webClient = Updater.GetFaviconWebClient();
-
-            foreach (CompositeItem<Command, List> command in commands)
-            {
-                command.Item.UpdateCacheIcon(command.ListFrom, userInitiated, webClient);
-            }
-        }
-
         public void UpdateAllCachedIcons(bool userInitiated)
         {
-            if (!InternalGlobals.CurrentProfile.ShowCommandTargetIcons)
-            {
-                return;
-            }
-
-            List<CompositeItem<Command, List>> allCommandsAndLists = this.GetAllCommands();
-            this.UpdateCachedIconsList(allCommandsAndLists, userInitiated);
-            InternalGlobals.CurrentProfile.WebIconLastModifiedDictionary.Save();
-            //PromptHandler.GetInstance().NotifySuggestionAffectingChange();
+            if (associatedProfile?.ShowCommandTargetIcons == true)
+                associatedProfile.UpdateCachedIconsList(GetAllCommands(), userInitiated);
         }
 
         public void SyncIfNecessary(ref List<DiffDiffBase> needToAskUserAbout, bool force)

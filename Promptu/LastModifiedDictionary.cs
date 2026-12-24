@@ -6,9 +6,10 @@ using System.IO;
 
 namespace ZachJohnson.Promptu
 {
-    internal class LastModifiedDictionary : Dictionary<string, DateTime>
+    internal sealed class LastModifiedDictionary
     {
-        private FileSystemFile file;
+        private readonly FileSystemFile file;
+        private readonly Dictionary<string, DateTime> entries = new();
 
         public LastModifiedDictionary(FileSystemFile file)
         {
@@ -17,10 +18,18 @@ namespace ZachJohnson.Promptu
 
         public void Save()
         {
+            IconCache.Try("saving favicon metadata", () =>
+            {
+                lock (entries) SaveCore();
+            });
+        }
+
+        private void SaveCore()
+        {
             XmlDocument document = new XmlDocument();
             XmlNode rootNode = document.CreateElement("Items");
 
-            foreach (KeyValuePair<string, DateTime> entry in this)
+            foreach (KeyValuePair<string, DateTime> entry in entries)
             {
                 XmlNode node = document.CreateElement("Item");
                 node.Attributes.Append(XmlUtilities.CreateAttribute("id", entry.Key, document));
@@ -29,21 +38,33 @@ namespace ZachJohnson.Promptu
             }
 
             document.AppendChild(rootNode);
-            this.file.GetParentDirectory().CreateIfDoesNotExist();
-            document.Save(this.file);
+            IconCache.Replace(file, document.Save);
         }
 
         public void Set(string key, DateTime value)
         {
-            if (this.ContainsKey(key))
-            {
-                this.Remove(key);
-            }
+            lock (entries) entries[key] = value;
+        }
 
-            this.Add(key, value);
+        public void Remove(string key)
+        {
+            lock (entries) entries.Remove(key);
+        }
+
+        public bool TryGetValue(string key, out DateTime value)
+        {
+            lock (entries) return entries.TryGetValue(key, out value);
         }
 
         public void Reload()
+        {
+            IconCache.Try("reading favicon metadata", () =>
+            {
+                lock (entries) ReloadCore();
+            });
+        }
+
+        private void ReloadCore()
         {
             Dictionary<string, DateTime> newValues = new Dictionary<string, DateTime>();
 
@@ -81,6 +102,10 @@ namespace ZachJohnson.Promptu
                                             catch (FormatException)
                                             {
                                             }
+                                            catch (ArgumentException)
+                                            {
+                                                // DateTime.FromBinary rejects some valid Int64 values.
+                                            }
 
                                             break;
                                         default:
@@ -104,10 +129,10 @@ namespace ZachJohnson.Promptu
             {
             }
 
-            this.Clear();
+            this.entries.Clear();
             foreach (var entry in newValues)
             {
-                this.Add(entry.Key, entry.Value);
+                this.entries.Add(entry.Key, entry.Value);
             }
         }
     }
