@@ -47,6 +47,17 @@ Use `-p:Platform=ARM64` on an ARM64 host. The tests reference the compiled launc
 
 `RegressionTests` covers multi-character prefix matching and inclusive argument ranges. Full desktop profile startup, sharing and synchronization are outside the suite.
 
+## CI and releases
+
+**Windows CI** builds the solution and runs the tests on Windows x64 and ARM64 for pull requests, pushes to `main`, and manual runs. It also publishes Compact and Standalone packages and checks the architecture of the launcher, WPF library, and key dependencies. Test reports are available as TRX artifacts for seven days.
+
+To prepare a release:
+
+1. Update `AssemblyVersion` and `AssemblyFileVersion` together in `Promptu/Properties/AssemblyInfo.cs` and merge the change into `main`. The workflow reads the four-part assembly version from the binaries and prefixes it with `v` for the tag. Each release needs a unique version.
+2. In **Actions → Draft Windows release → Run workflow**, select `main`. Leave **Mark as a pre-release** checked for beta builds.
+3. The workflow runs Windows CI for that commit. When both architectures pass, it checks the four ZIPs and creates a draft with GitHub-generated release notes and `SHA256SUMS.txt`. No release is published automatically.
+4. Review the notes and test the extracted packages in fresh folders before publishing the draft. Check startup, tray interactions, hotkeys and the calculator. Release ZIPs are unsigned.
+
 ## Trying the new build with an existing setup
 
 1. Exit Promptu and back up its installation folder and `%LOCALAPPDATA%\Promptu`. Keep the original installation intact. For an isolated test use a separate Windows account or VM, initially offline: the profile cookie and startup shortcut are per-user, and lists can sync automatically.
