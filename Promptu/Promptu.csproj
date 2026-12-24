@@ -168,6 +168,7 @@
     <Compile Include="UIModel\BindingCollection.cs" />
     <Compile Include="UIModel\ButtonColumn.cs" />
     <Compile Include="UIModel\CellAddress.cs" />
+    <Compile Include="UIModel\CellPaste.cs" />
     <Compile Include="UIModel\CellEventArgs.cs" />
     <Compile Include="UIModel\CellValidatingEventArgs.cs" />
     <Compile Include="UIModel\CellValueEventArgs.cs" />

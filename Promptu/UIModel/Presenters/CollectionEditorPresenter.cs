@@ -21,6 +21,7 @@ namespace ZachJohnson.Promptu.UIModel.Presenters
     using ZachJohnson.Promptu.Collections;
     using System.Windows.Forms;
     using System.IO;
+    using System.Linq;
     using System.Drawing;
 
     internal abstract class CollectionEditorPresenter<TCollection, TItem> : PresenterBase<ICollectionEditor>
@@ -159,7 +160,8 @@ namespace ZachJohnson.Promptu.UIModel.Presenters
         
         private void HandleContextMenuOpening(object sender, EventArgs e)
         {
-            this.contextPaste.Enabled = InternalGlobals.GuiManager.ToolkitHost.Clipboard.ContainsText;
+            this.contextPaste.Enabled = AllowPaste && NativeInterface.SelectedCellsCount > 0 &&
+                InternalGlobals.GuiManager.ToolkitHost.Clipboard.ContainsText;
         }
 
         private void UpdateMessageVisible()
@@ -329,22 +331,20 @@ namespace ZachJohnson.Promptu.UIModel.Presenters
 
         private void DoDelete()
         {
-            CellAddress? currentCell = this.NativeInterface.CurrentCell;
-            if (currentCell != null)
-            {
-                List<int> rowsToDelete = new List<int>();
-                foreach (CellAddress cell in this.NativeInterface.SelectedCells)
-                {
-                    if (!rowsToDelete.Contains(cell.Row))
-                    {
-                        rowsToDelete.Add(cell.Row);
-                    }
-                }
+            var rows = NativeInterface.SelectedCells.Select(cell => cell.Row)
+                .Where(row => row >= 0 && row < Collection.Count).Distinct().OrderDescending().ToArray();
+            if (rows.Length == 0) return;
 
-                this.DeleteRange(rowsToDelete);
-                //for (int i
-                //this.DeleteParameterAt(this.dataGridView.CurrentCell.RowIndex);
-            }
+            int column = NativeInterface.CurrentCell?.Column ?? 0;
+            foreach (int row in rows) RemoveItemAt(row);
+
+            // Changing RowCount resets the grid, so restore the active column afterwards.
+            NativeInterface.RowCount = Collection.Count;
+            UpdateMessageVisible();
+            if (Collection.Count == 0) return;
+
+            int nextRow = Math.Min(rows[^1], Collection.Count - 1);
+            NativeInterface.CurrentCell = new CellAddress(nextRow, NativeInterface.IsVisibleColumn(column) ? column : 0);
         }
 
         private void TranslateSelectedItem(int distance)
@@ -363,57 +363,6 @@ namespace ZachJohnson.Promptu.UIModel.Presenters
             this.UpdateEnabledStates();
         }
 
-        private void DeleteRange(List<int> indexes)
-        {
-            if (indexes.Count <= 0)
-            {
-                return;
-            }
-
-            indexes.Sort();
-            indexes.Reverse();
-
-            foreach (int index in indexes)
-            {
-                this.NativeInterface.RowCount--;
-                this.RemoveItemAt(index);
-            }
-
-            //if (indexes.Count > 
-            //this.NativeInterface.Refresh();
-
-            if (this.collection.Count <= 0)
-            {
-                this.UpdateMessageVisible();
-            }
-
-            CellAddress? currentCell = this.NativeInterface.CurrentCell;
-
-            int newIndex = currentCell == null ? 0 : currentCell.Value.Row;
-
-            if (newIndex >= this.collection.Count && this.collection.Count > 0)
-            {
-                newIndex = this.collection.Count - 1;
-            }
-            else
-            {
-                return;
-            }
-
-            int column;
-
-            if (currentCell != null)
-            {
-                column = currentCell.Value.Column;
-            }
-            else
-            {
-                column = 0;
-            }
-
-            this.NativeInterface.CurrentCell = new CellAddress(newIndex, column);
-        }
-
         private void HandlePaste()
         {
             if (!this.AllowPaste || this.NativeInterface.SelectedCellsCount <= 0)
@@ -422,65 +371,14 @@ namespace ZachJohnson.Promptu.UIModel.Presenters
             }
 
             string text = InternalGlobals.GuiManager.ToolkitHost.Clipboard.GetText();
-            int? originColumn = null;
-            int? originRow = null;
-            int? endColumn = null;
-            int? endRow = null;
-
-            foreach (CellAddress cell in this.NativeInterface.SelectedCells)
-            {
-                if (originColumn == null || cell.Column < originColumn)
-                {
-                    originColumn = cell.Column;
-                }
-
-                if (originRow == null || cell.Row < originRow)
-                {
-                    originRow = cell.Row;
-                }
-
-                if (endColumn == null || cell.Column > endColumn)
-                {
-                    endColumn = cell.Column;
-                }
-
-                if (endRow == null || cell.Row > endRow)
-                {
-                    endRow = cell.Row;
-                }
-            }
-
             List<string> errors = new List<string>();
-
-            StringReader reader = new StringReader(text);
-
-            for (int row = originRow.Value; row <= endRow.Value; row++)
-            {
-                if (reader.Peek() == -1)
+            CellPaste.Apply(text, NativeInterface.SelectedCells, Collection.Count, NativeInterface.ColumnCount,
+                NativeInterface.IsVisibleColumn, (row, column, value) =>
                 {
-                    break;
-                }
-
-                string[] rowValues = reader.ReadLine().Split('\t');
-
-                //DataGridViewRow underlyingRow = this.DataGridView.Rows[row];
-
-                for (int col = originColumn.Value; col <= endColumn.Value; col++)
-                {
-                    if (col < rowValues.Length)
-                    {
-                        //DataGridViewCell cell = underlyingRow.Cells[col];
-                        if (this.NativeInterface.IsSelected(row, col))
-                        {
-                            //cell.Value = rowValues[col - originColumn.Value];
-                            int? newSelectedIndex;
-                            this.ChangeInformation(row, col, rowValues[col - originColumn.Value], errors, out newSelectedIndex);
-                        }
-                    }
-                }
-            }
-
-            this.NativeInterface.Refresh();
+                    int before = errors.Count;
+                    ChangeInformation(row, column, value, errors, out _);
+                    return errors.Count == before;
+                }, NativeInterface.InvalidateRow);
 
             if (errors.Count > 0)
             {
@@ -515,42 +413,24 @@ namespace ZachJohnson.Promptu.UIModel.Presenters
 
         private void HandleEditorKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Control)
+            switch (e.KeyData)
             {
-                switch (e.KeyCode)
-                {
-                    case Keys.V:
-                        this.HandlePaste();
-                        e.Handled = true;
-                        break;
-                    default:
-                        break;
-                }
+                case Keys.Control | Keys.V:
+                case Keys.Shift | Keys.Insert:
+                    if (!AllowPaste || NativeInterface.SelectedCellsCount == 0) return;
+                    HandlePaste();
+                    break;
+                case Keys.Shift | Keys.Delete:
+                    DoDelete();
+                    break;
+                case Keys.Insert:
+                    AddDefault();
+                    break;
+                default:
+                    return;
             }
-            else if (e.Shift)
-            {
-                switch (e.KeyCode)
-                {
-                    case Keys.Delete:
-                        this.DoDelete();
-                        e.Handled = true;
-                        break;
-                    default:
-                        break;
-                }
-            }
-            else
-            {
-                switch (e.KeyCode)
-                {
-                    case Keys.Insert:
-                        this.AddDefault();
-                        e.Handled = true;
-                        break;
-                    default:
-                        break;
-                }
-            }
+
+            e.Handled = true;
         }
     }
 }
