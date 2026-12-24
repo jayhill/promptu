@@ -581,7 +581,7 @@ namespace ZachJohnson.Promptu
             InternalGlobals.AssemblyCache.ClearAllUnusedIfNotDoneAlready();
             InternalGlobals.CurrentProfile.AutoRetrySyncAsync();
 
-            Updater.CheckForUpdateAsyncAutoUpdate();
+            _ = Updater.CheckForUpdateAsync(automatic: true);
             InternalGlobals.CurrentProfile.UpdateAllCachedIconsAsync(false);
             //Experimental.Test();
 

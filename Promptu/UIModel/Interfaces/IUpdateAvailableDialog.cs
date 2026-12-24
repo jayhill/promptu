@@ -10,7 +10,7 @@ namespace ZachJohnson.Promptu.UIModel.Interfaces
 
         string SupplementalInstructions { set; }
 
-        IButton InstallNow { get; }
+        IButton ViewRelease { get; }
 
         IButton RemindMeLater { get; }
 

@@ -1258,7 +1258,7 @@ If you would like more help, type "help" in the prompt.</value>
     <value>I don't use a proxy server (or my proxy is transparent)</value>
   </data>
   <data name="PreReleaseUpdatesLabel" xml:space="preserve">
-    <value>Download pre-release updates</value>
+    <value>Check for pre-release updates</value>
   </data>
   <data name="PreReleaseUpdatesSupplement" xml:space="preserve">
     <value>Pre-release updates allow you to preview new features, but may not be as stable as normal updates.</value>
@@ -1633,8 +1633,8 @@ Use "Get plugins" on the left to find and install plugins.</value>
   <data name="PluginUpdateWebError" xml:space="preserve">
     <value>Error during download</value>
   </data>
-  <data name="InstallNowButtonText" xml:space="preserve">
-    <value>_Install now</value>
+  <data name="ViewReleaseButtonText" xml:space="preserve">
+    <value>_View release on GitHub</value>
   </data>
   <data name="PluginInstalledStatus" xml:space="preserve">
     <value>Installation complete.</value>
@@ -1646,10 +1646,10 @@ Use "Get plugins" on the left to find and install plugins.</value>
     <value>_Remind me later</value>
   </data>
   <data name="UpdateAvailableMainInstructions" xml:space="preserve">
-    <value>An update to Promptu is available</value>
+    <value>Promptu {0} is available</value>
   </data>
   <data name="UpdateAvailableSupplement" xml:space="preserve">
-    <value>Updates may include bugfixes, new features, and other improvements.</value>
+    <value>You’re running Promptu {0} for Windows {1}. Download the matching ZIP from GitHub and extract it to a new folder. Back up your profiles before switching.</value>
   </data>
   <data name="UpdateDownloadProgressMainInstructions" xml:space="preserve">
     <value>Updating Promptu</value>
