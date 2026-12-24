@@ -4,7 +4,6 @@ using System.Text;
 
 namespace ZachJohnson.Promptu
 {
-    [global::System.Serializable]
     internal class ParseException : Exception
     {
         public ParseException()
@@ -18,13 +17,6 @@ namespace ZachJohnson.Promptu
 
         public ParseException(string message, Exception inner)
             : base(message, inner)
-        {
-        }
-
-        protected ParseException(
-          System.Runtime.Serialization.SerializationInfo info,
-          System.Runtime.Serialization.StreamingContext context)
-            : base(info, context)
         {
         }
     }

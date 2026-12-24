@@ -4,7 +4,6 @@ using System.Text;
 
 namespace ZachJohnson.Promptu.UserModel.Differencing
 {
-    [global::System.Serializable]
     internal class ResolverMissingException : Exception
     {
         public ResolverMissingException()
@@ -18,13 +17,6 @@ namespace ZachJohnson.Promptu.UserModel.Differencing
 
         public ResolverMissingException(string message, Exception inner)
             : base(message, inner)
-        {
-        }
-
-        protected ResolverMissingException(
-          System.Runtime.Serialization.SerializationInfo info,
-          System.Runtime.Serialization.StreamingContext context)
-            : base(info, context)
         {
         }
     }

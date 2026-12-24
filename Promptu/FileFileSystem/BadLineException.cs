@@ -15,7 +15,6 @@
 namespace ZachJohnson.Promptu.FileFileSystem
 {
     using System;
-    [global::System.Serializable]
     internal class BadLineException : FileFileSystemException
     {
         public BadLineException()
@@ -29,13 +28,6 @@ namespace ZachJohnson.Promptu.FileFileSystem
 
         public BadLineException(string message, Exception inner)
             : base(message, inner)
-        {
-        }
-
-        protected BadLineException(
-          System.Runtime.Serialization.SerializationInfo info,
-          System.Runtime.Serialization.StreamingContext context)
-            : base(info, context)
         {
         }
     }

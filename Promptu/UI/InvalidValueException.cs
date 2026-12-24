@@ -24,6 +24,7 @@ namespace ZachJohnson.Promptu.UI
         {
         }
 
+        [Obsolete("Formatter-based serialization is obsolete.", DiagnosticId = "SYSLIB0051")]
         protected InvalidValueException(
           System.Runtime.Serialization.SerializationInfo info,
           System.Runtime.Serialization.StreamingContext context)

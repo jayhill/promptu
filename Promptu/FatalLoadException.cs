@@ -69,6 +69,7 @@ namespace ZachJohnson.Promptu
         /// <exception cref="T:System.Runtime.Serialization.SerializationException">
         /// The class name is null or <see cref="P:System.Exception.HResult"/> is zero (0).
         /// </exception>
+        [Obsolete("Formatter-based serialization is obsolete.", DiagnosticId = "SYSLIB0051")]
         protected LoadException(SerializationInfo info, StreamingContext context) : base(info, context)
         {
         }

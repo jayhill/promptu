@@ -21,6 +21,7 @@ namespace ZachJohnson.Promptu.UserModel
         {
         }
 
+        [Obsolete("Formatter-based serialization is obsolete.", DiagnosticId = "SYSLIB0051")]
         protected HotkeyException(
           System.Runtime.Serialization.SerializationInfo info,
           System.Runtime.Serialization.StreamingContext context)
