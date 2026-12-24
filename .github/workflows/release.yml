@@ -1,0 +1,66 @@
+name: Draft Windows release
+
+on:
+  workflow_dispatch:
+    inputs:
+      prerelease:
+        description: Mark as a pre-release
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: draft-windows-release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+    with:
+      package: true
+
+  draft:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: packages-*
+          merge-multiple: true
+          path: packages
+
+      - name: Verify release set and prepare checksums
+        working-directory: packages
+        shell: bash
+        run: |
+          shopt -s nullglob
+          files=(promptu-*.zip)
+          [[ ${#files[@]} == 4 && ${files[0]} =~ ^promptu-([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)- ]]
+          version=${BASH_REMATCH[1]}
+          for file in promptu-"$version"-win-{x64,arm64}-{compact,standalone}.zip; do
+            unzip -tq "$file"
+          done
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          echo "TAG=v$version" >> "$GITHUB_ENV"
+
+      - name: Create draft with generated notes
+        working-directory: packages
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" --jq '.[].ref')
+          if grep -Fxq "refs/tags/$TAG" <<< "$refs"; then
+            echo "::error::Tag $TAG already exists. Bump the Promptu version before releasing."
+            exit 1
+          fi
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "Promptu $TAG" \
+            --draft --prerelease="$PRERELEASE" --generate-notes promptu-*.zip SHA256SUMS.txt
