@@ -23,7 +23,6 @@ namespace ZachJohnson.Promptu.Skins
     using System.Globalization;
     using System.IO;
     using System.Text;
-    using System.Threading;
     using ZachJohnson.Promptu.Collections;
     using ZachJohnson.Promptu.Itl;
     using ZachJohnson.Promptu.Itl.AbstractSyntaxTree;
@@ -47,8 +46,7 @@ namespace ZachJohnson.Promptu.Skins
         private List<object> firstLevelImages = new List<object>();
         private CompositeList<SuggestionItem> firstLevelSuggestionItems;
         private TrieDictionary<Int32Encapsulator> firstLevelSuggestionItemsAndIndexes;
-        private Thread iconLoadingThread;
-        private EventWaitHandle continueLoadingIcons = new AutoResetEvent(true);
+        private Queue<IconLoadOrder> activeIconOrders;
         private Filter<string, HistoryDetails> functionHistoryFilter;
         private Filter<string, HistoryDetails> quoteHistoryFilter;
         private IconSize iconSize;
@@ -120,100 +118,19 @@ namespace ZachJohnson.Promptu.Skins
             return x.Text.CompareTo(y.Text);
         }
 
-        //public EventWaitHandle ContinueLoadingIcons
-        //{
-        //    get { return this.continueLoadingIcons; }
-        //}
-
-        //public int IconLoadOrderCount
-        //{
-        //    get { return this.iconLoadOrders.Count; }
-        //}
-
-        // TODO see if this holds ref when changing skin
         public void StartProcessingIconLoadOrders()
         {
-            if (this.iconLoadOrders.Count > 0)
-            {
-                this.continueLoadingIcons.Set();
-                if (this.iconLoadingThread == null || (this.iconLoadingThread != null && !this.iconLoadingThread.IsAlive))
-                {
-                    this.iconLoadingThread = new Thread(this.ProcessIconLoadOrders);
-                    this.iconLoadingThread.Priority = ThreadPriority.BelowNormal;
-                    this.iconLoadingThread.IsBackground = true;
-                    try
-                    {
-                        this.iconLoadingThread.Start();
-                    }
-                    catch (ThreadStartException)
-                    {
-                    }
-                }
-            }
+            if (iconLoadOrders.Count == 0 || iconLoadOrders == activeIconOrders) return;
+            var orders = activeIconOrders = iconLoadOrders;
+            var suggester = suggestionHandler.Suggester;
+            _ = IconLoadOrder.ProcessAsync(orders, iconSize,
+                () => orders == iconLoadOrders && suggester == suggestionHandler.Suggester,
+                (order, bitmap) => order.Display(suggester, bitmap));
         }
 
         public void ResetFilterAtLastPopulation()
         {
             this.filterAtLastPopulation = null;
-        }
-
-        //private void ProcessIconLoadOrders(object obj)
-        //{
-        //    ISuggestionProvider suggester = obj as ISuggestionProvider;
-        //    if (suggester == null)
-        //    {
-        //        throw new ArgumentException("'obj' is not of the type 'ISuggestionProvider'.");
-        //    }
-
-        //    this.ProcessIconLoadOrders(suggester);
-        //}
-
-        private void ProcessIconLoadOrders()
-        {
-            while (true)
-            {
-                this.continueLoadingIcons.WaitOne();
-                ISuggestionProvider suggester = this.suggestionHandler.Suggester;
-                if (suggester == null)
-                {
-                    this.iconLoadOrders.Clear();
-                }
-                else
-                {
-                    if (this.iconLoadOrders != null)
-                    {
-                        while (this.iconLoadOrders.Count > 0)
-                        {
-                            IconLoadOrder order = this.iconLoadOrders.Dequeue();
-                            order.Load(suggester, this.iconSize);
-                            //if (!this.fileExtensionsAndImageIndexes.Contains(key, CaseSensitivity.Insensitive))
-                            //{
-
-                            //}
-
-
-                            //if (this.stopIconLoading)
-                            //{
-
-                            //}
-                        }
-                    }
-                }
-
-                //if (this.filterAtLastPopulation != null && this.filterAtLastPopulation.Length <= 0)
-                //{
-                //    this.firstLevelImages.Clear();
-                //    foreach (object image in suggester.Images)
-                //    {
-                //        this.firstLevelImages.Add(image);
-                //    }
-                //}
-
-                this.continueLoadingIcons.Reset();
-                //while (this.stopIconLoading)
-                //{
-                //}
-            }
         }
 
         public void PopulateFirstLevelSuggestions(ISuggestionProvider suggester)
@@ -227,7 +144,7 @@ namespace ZachJohnson.Promptu.Skins
             try
             {
                 //Trace.WriteLine(String.Format("pop start. filter:\"{0}\"", filter));
-                Queue<IconLoadOrder> iconLoadOrders = this.iconLoadOrders;
+                var iconLoadOrders = new Queue<IconLoadOrder>();
                 if (!populateFirstLevel)
                 {
                     if (filter == this.filterAtLastPopulation && this.suggestionHandler.SuggestionMode == this.suggestionModeAsLastPopulation)
@@ -235,12 +152,11 @@ namespace ZachJohnson.Promptu.Skins
                         return true;
                     }
 
-                    iconLoadOrders.Clear();
+                    this.iconLoadOrders = iconLoadOrders;
                 }
                 else
                 {
                     suggester = new MockSuggester();
-                    iconLoadOrders = new Queue<IconLoadOrder>();
                 }
 
                 InternalGlobals.SyncSynchronizer.PauseSyncs();
@@ -324,6 +240,7 @@ namespace ZachJohnson.Promptu.Skins
                 if (!populateFirstLevel)
                 {
                     this.suggestionHandler.SuggestionProvider.PopulationInfo = new PopulationInfo(true, populationInfo.SuggestionItemsAndIndexes);
+                    if (suggester.Visible) StartProcessingIconLoadOrders();
                 }
 
                 itemCount = populationInfo.SuggestionItemsAndIndexes.Count;
@@ -1277,17 +1194,13 @@ namespace ZachJohnson.Promptu.Skins
                             {
                                 if (this.folderIcon == null)
                                 {
-                                    Icon icon = InternalGlobals.GuiManager.ToolkitHost.ExtractDirectoryIcon(subDirectory, this.iconSize);
-                                    if (icon == null)
+                                    IconCache.Try("folder preview", () =>
                                     {
-                                        this.folderIcon = null;
-                                    }
-                                    else
-                                    {
-                                        this.folderIcon = InternalGlobals.GuiManager.ToolkitHost.ConvertImage(icon.ToBitmap());
-                                        icon.Dispose();
-                                    }
-
+                                        var toolkit = InternalGlobals.GuiManager.ToolkitHost;
+                                        using var icon = toolkit.ExtractDirectoryIcon(subDirectory, iconSize);
+                                        using var bitmap = icon?.ToBitmap();
+                                        if (bitmap != null) folderIcon = toolkit.ConvertImage(bitmap);
+                                    });
                                 }
 
                                 if (indexOfFolderIcon == -1)
