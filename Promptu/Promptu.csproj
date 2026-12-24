@@ -787,4 +787,20 @@
     <None Include="Icons\Unpublish.png" />
     <None Include="Icons\UpArrow.png" />
   </ItemGroup>
+  <!-- The UI references Promptu and is loaded dynamically. Build it only after
+       the launcher is available, without adding a circular ProjectReference. -->
+  <Target Name="IncludePromptuWpfUI" BeforeTargets="ComputeResolvedFilesToPublishList">
+    <PropertyGroup>
+      <_WpfProject>$(MSBuildProjectDirectory)/../Promptu.WpfUI/Promptu.WpfUI.csproj</_WpfProject>
+      <_WpfProperties>Configuration=$(Configuration);Platform=$(Platform);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=$(SelfContained)</_WpfProperties>
+    </PropertyGroup>
+    <MSBuild Projects="$(_WpfProject)" Targets="Restore" Condition="'$(NoBuild)' != 'true'"
+             Properties="$(_WpfProperties);RestoreRecursive=false" />
+    <MSBuild Projects="$(_WpfProject)" Targets="Build" Condition="'$(NoBuild)' != 'true'"
+             Properties="$(_WpfProperties);BuildProjectReferences=false" />
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(TargetDir)Common/Promptu.WpfUI.dll"
+                             RelativePath="Common/Promptu.WpfUI.dll" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
 </Project>
