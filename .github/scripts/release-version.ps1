@@ -16,8 +16,13 @@ if ($BaseCommit) {
     if ($LASTEXITCODE -ne 0) { throw "Cannot read $project at $BaseCommit" }
     # git show can leave a UTF-8 byte-order mark in older project files.
     $oldVersion = ([xml]($previous -join "`n").TrimStart([char]0xFEFF)).SelectSingleNode($xpath).InnerText
-    if ($oldVersion -and [semver]$version -le [semver]$oldVersion) {
-        throw "Release PRs must increase the version in $project (previously $oldVersion)."
+    if (!$oldVersion) { throw "Cannot determine the previous version in $project at $BaseCommit" }
+    if ([semver]$version -lt [semver]$oldVersion) {
+        throw "The version in $project cannot decrease from $oldVersion to $version."
+    }
+    if ([semver]$version -eq [semver]$oldVersion) {
+        Write-Host "Version unchanged ($version). No release needed."
+        return
     }
 }
 
