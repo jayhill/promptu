@@ -14,14 +14,14 @@ concurrency:
 jobs:
   release-version:
     name: Validate release version
-    if: github.event_name == 'pull_request' && github.base_ref == 'main' && startsWith(github.head_ref, 'release/')
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
           persist-credentials: false
-      - name: Require a version bump in release PRs
+      - name: Validate semantic version and prevent downgrades
         shell: pwsh
         run: ./.github/scripts/release-version.ps1 -BaseCommit '${{ github.event.pull_request.base.sha }}'
 
