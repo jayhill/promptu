@@ -1,42 +1,44 @@
 name: Draft Windows release
 
 on:
-  pull_request:
+  push:
     branches: [main]
-    types: [closed]
+    paths: [Promptu/Promptu.csproj]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-env:
-  RELEASE_SHA: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
-
 jobs:
-  package:
-    if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
-      (github.event.pull_request.merged == true &&
-       github.event.pull_request.head.repo.full_name == github.repository &&
-       startsWith(github.head_ref, 'release/'))
-    runs-on: windows-latest
-    timeout-minutes: 25
+  version:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ env.RELEASE_SHA }}
           fetch-depth: 0
           persist-credentials: false
 
       - name: Validate version for draft
         id: version
+        shell: pwsh
         env:
-          BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+          BASE_COMMIT: ${{ github.event.before }}
         run: |
           $version = ./.github/scripts/release-version.ps1 -BaseCommit $env:BASE_COMMIT
-          "version=$version" >> $env:GITHUB_OUTPUT
+          if ($version) { "version=$version" >> $env:GITHUB_OUTPUT }
+
+  package:
+    needs: version
+    if: needs.version.outputs.version != ''
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -56,10 +58,10 @@ jobs:
           if-no-files-found: error
 
   draft:
-    needs: package
-    concurrency: draft-windows-release
+    needs: [version, package]
+    concurrency: draft-windows-release-${{ needs.version.outputs.version }}
     env:
-      VERSION: ${{ needs.package.outputs.version }}
+      VERSION: ${{ needs.version.outputs.version }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -102,5 +104,5 @@ jobs:
           fi
           options=(--draft --generate-notes)
           if [[ $VERSION == *-* ]]; then options+=(--prerelease); fi
-          gh release create "$TAG" --target "$RELEASE_SHA" --title "Promptu $TAG" \
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "Promptu $TAG" \
             "${options[@]}" promptu-*.zip SHA256SUMS.txt
