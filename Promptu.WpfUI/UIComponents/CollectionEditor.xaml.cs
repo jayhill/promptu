@@ -361,7 +361,9 @@ namespace ZachJohnson.Promptu.WpfUI.UIComponents
                 return;
             }
 
-            this.collection.RefreshRow(row);
+            // This is called while the grid is committing the row. Resetting it now would remove
+            // the bindings that WPF is still updating, so wait until the commit has finished.
+            this.Dispatcher.BeginInvoke(new Action(() => this.collection.RefreshRow(row)));
         }
 
         public bool IsVisibleColumn(int index)
