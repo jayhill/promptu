@@ -5,13 +5,14 @@
     <OutputType>WinExe</OutputType>
     <ApplicationIcon>Icon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
     <GenerateAssemblyCompanyAttribute>false</GenerateAssemblyCompanyAttribute>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Mono.Cecil" Version="0.11.6" />
+    <PackageReference Include="Semver" Version="3.0.0" />
     <PackageReference Include="System.Management" Version="10.0.9" />
   </ItemGroup>
   <ItemGroup>
@@ -67,6 +68,8 @@
     <Compile Include="GlobalizedParameterDocumentationAttribute.cs" />
     <Compile Include="Globals.cs" />
     <Compile Include="GlobalSettings.cs" />
+    <Compile Include="GitHubReleases.cs" />
+    <Compile Include="Updates\*.cs" />
     <Compile Include="IconLoadOrder.cs" />
     <Compile Include="IconCache.cs" />
     <Compile Include="FaviconCache.cs" />

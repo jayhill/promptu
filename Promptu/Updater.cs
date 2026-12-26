@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Text;
 using System.Net;
 using System.IO;
-using System.Xml;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using ZachJohnson.Promptu.FileFileSystem;
 using System.IO.Extensions;
@@ -15,137 +17,102 @@ using ZachJohnson.Promptu.PluginModel;
 using ZachJohnson.Promptu.PluginModel.Internals;
 using System.ComponentModel;
 using System.Globalization;
+using ZachJohnson.Promptu.Updates;
 
 namespace ZachJohnson.Promptu
 {
     internal static class Updater
     {
-        private static bool checkingForUpdateAlready;
-        private static bool firstCheckHasRun;
-        private static DateTime lastUpdateCheckTime; 
+        private static int checkingForUpdate;
+        private static long lastCheckTicks;
 
-        public static DateTime LastUpdateCheckTime
+        internal static bool AutomaticCheckDue
         {
-            get { return lastUpdateCheckTime; }
-        }
-
-        public static bool FirstCheckHasRun
-        {
-            get { return firstCheckHasRun; }
-        }
-
-        public static void CheckForUpdateAsyncAutoUpdate()
-        {
-            System.Threading.Thread updateCheckThread = new System.Threading.Thread(CheckForUpdateAutoUpdate);
-            updateCheckThread.IsBackground = true;
-            updateCheckThread.Start();
-        }
-
-        private static void CheckForUpdateAutoUpdate()
-        {
-            CheckForUpdate(true);
-        }
-
-        public static void CheckForUpdate(bool isAutoUpdate)
-        {
-            if (checkingForUpdateAlready)
+            get
             {
+                long last = Interlocked.Read(ref lastCheckTicks);
+                return last != 0 && DateTime.UtcNow.Ticks - last > TimeSpan.TicksPerDay;
+            }
+        }
+
+        internal static async Task CheckForUpdateAsync(bool automatic)
+        {
+            if (Interlocked.Exchange(ref checkingForUpdate, 1) != 0) return;
+
+            try
+            {
+                var settings = InternalGlobals.Settings;
+                using var client = PromptuHttp.Create(DefaultUserAgent, settings.Proxy);
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+                var release = await GitHubReleases.FindUpdateAsync(client, AppVersion.Display,
+                    settings.CheckForPreReleaseUpdates, timeout.Token, UpdateAsset.InstalledPackage(AppContext.BaseDirectory)).ConfigureAwait(false);
+
+                string reminder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "Promptu", "LastUpdatePrompt");
+                if (automatic && (release == null || RecentlyDeferred(reminder)))
+                {
+                    CheckForPluginUpdatesIfAllowed(true);
+                    return;
+                }
+
+                OnMainThread(() =>
+                {
+                    if (release == null) ShowUpdateMessage(Localization.Promptu.AppUpToDate);
+                    else OfferRelease(release, reminder);
+                });
+            }
+            catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException
+                or IOException or UnauthorizedAccessException)
+            {
+                if (!automatic) OnMainThread(() => ShowUpdateMessage(Localization.Promptu.UpdateErrorContactingWebServer));
+            }
+            finally
+            {
+                Interlocked.Exchange(ref lastCheckTicks, DateTime.UtcNow.Ticks);
+                Interlocked.Exchange(ref checkingForUpdate, 0);
+            }
+        }
+
+        private static void OnMainThread(ParameterlessVoid action)
+        {
+            var handler = PromptHandler.GetInstance();
+            if (handler.InvokeOnMainThreadRequired) handler.InvokeOnMainThread(action);
+            else action();
+        }
+
+        private static void ShowUpdateMessage(string text) => UIMessageBox.Show(text, Localization.Promptu.AppName,
+            UIMessageBoxButtons.OK, UIMessageBoxIcon.Information, UIMessageBoxResult.OK);
+
+        private static bool RecentlyDeferred(string path) =>
+            File.Exists(path) && File.GetLastWriteTimeUtc(path) > DateTime.UtcNow.AddDays(-7);
+
+        private static void OfferRelease(PromptuRelease release, string reminder)
+        {
+            using var dialog = new UpdateAvailableDialogPresenter(release);
+            var result = dialog.ShowDialog();
+            if (dialog.Restarting) return;
+            if (result != UIDialogResult.OK)
+            {
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(reminder));
+                    File.WriteAllText(reminder, DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    System.Diagnostics.Trace.TraceWarning("Could not save the update reminder: {0}", ex.Message);
+                }
                 return;
             }
 
-            checkingForUpdateAlready = true;
-            string packagePath;
             try
             {
-                if (UpdateIsAvailable(out packagePath, !isAutoUpdate) && packagePath != null)
-                {
-                    DateTime? lastUpdatePrompt = null;
-
-                    FileSystemDirectory settingsDirectory = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                    FileSystemDirectory promptuDirectory = settingsDirectory + "Promptu";
-                    FileSystemFile lastUpdatePromptFile = promptuDirectory + "LastUpdatePrompt";
-                    if (lastUpdatePromptFile.Exists)
-                    {
-                        try
-                        {
-                            lastUpdatePrompt = DateTime.Parse(lastUpdatePromptFile.ReadAllText(), CultureInfo.InvariantCulture);
-                        }
-                        catch (FormatException)
-                        {
-                        }
-                    }
-
-                    if (!isAutoUpdate || (lastUpdatePrompt == null || lastUpdatePrompt.Value < DateTime.Now.AddDays(-7)))
-                    {
-                        ParameterlessVoid askUserAction = new ParameterlessVoid(delegate
-                            {
-                                UpdateAvailableDialogPresenter updateAvailableDialog = new UpdateAvailableDialogPresenter();
-                                if (updateAvailableDialog.ShowDialog() == UIDialogResult.OK)
-                                {
-                                    PerformUpdate(packagePath);
-                                    //Action<string> performUpdate = new Action<string>(PerformUpdate);
-                                    //PromptHandler handler = PromptHandler.GetInstance();
-                                    //if (handler.InvokeOnMainThreadRequired)
-                                    //{
-                                    //    handler.InvokeOnMainThread(performUpdate, packagePath);
-                                    //}
-                                    //else
-                                    //{
-                                    //    performUpdate(packagePath);
-                                    //}
-                                }
-                                else
-                                {
-                                    lastUpdatePromptFile.WriteAllText(DateTime.Now.ToString());
-                                }
-                            });
-
-                        PromptHandler handler = PromptHandler.GetInstance();
-                        if (handler.InvokeOnMainThreadRequired)
-                        {
-                            handler.InvokeOnMainThread(askUserAction);
-                        }
-                        else
-                        {
-                            askUserAction();
-                        }
-                    }
-                    else
-                    {
-                        CheckForPluginUpdatesIfAllowed(true);
-                    }
-                }
-                else
-                {
-                    if (!isAutoUpdate)
-                    {
-                        UIMessageBox.Show(
-                            Localization.Promptu.AppUpToDate,
-                            Localization.Promptu.AppName,
-                            UIMessageBoxButtons.OK,
-                            UIMessageBoxIcon.Information,
-                            UIMessageBoxResult.OK);
-                    }
-                    else
-                    {
-                        CheckForPluginUpdatesIfAllowed(true);
-                    }
-                }
-
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(release.PageUrl) { UseShellExecute = true });
             }
-            catch (WebException)
+            catch (Win32Exception)
             {
-                UIMessageBox.Show(
-                        Localization.Promptu.UpdateErrorContactingWebServer,
-                        Localization.Promptu.AppName,
-                        UIMessageBoxButtons.OK,
-                        UIMessageBoxIcon.Information,
-                        UIMessageBoxResult.OK);
+                ShowUpdateMessage(Localization.Promptu.ErrorVisitingWebsite + Environment.NewLine + release.PageUrl);
             }
-
-            lastUpdateCheckTime = DateTime.Now;
-            firstCheckHasRun = true;
-            checkingForUpdateAlready = false;
         }
 
         public static string DefaultUserAgent
@@ -180,117 +147,6 @@ namespace ZachJohnson.Promptu
         {
             using var client = PromptuHttp.Create(DefaultUserAgent, InternalGlobals.Settings.Proxy);
             return PromptuHttp.Download(client, url, progressIndicator);
-        }
-
-        private static void PerformUpdate(string packagePath)
-        {
-            try
-            {
-                DownloadProgressDialogPresenter dialog = new DownloadProgressDialogPresenter();
-                ProgressIndicator indicator = new ProgressIndicator();
-                dialog.NativeInterface.ProgressIndicator = indicator;
-                dialog.Show();
-
-                BackgroundWorker worker = new BackgroundWorker();
-                worker.DoWork += delegate
-                {
-                    try
-                    {
-                        using (MemoryStream packageStream = Download(packagePath, indicator))
-                        {
-                            dialog.NativeInterface.Invoke(new ParameterlessVoid(delegate
-                            {
-                                dialog.Close();
-                                //string progressFormat;
-
-                                //long lengthOfDownload = GetWebFileLength(packagePath);
-                                //if (lengthOfDownload >= 0)
-                                //{
-                                //    progressFormat = Localization.Promptu.UpdateDownloadProgressFormatWithTotalLength.Replace("[1]", (lengthOfDownload / 1000).ToString());
-                                //}
-                                //else
-                                //{
-                                //    progressFormat = Localization.Promptu.UpdateDownloadProgressFormat;
-                                //}
-
-                                //MemoryStream packageStream = webStream.ToMemoryStreamVisible(progressFormat, new DownloadProgressDialogPresenter());
-
-                                FileFileDirectory packageRoot = FileFileDirectory.FromContainer(packageStream);
-
-                                string executablePath = Application.ExecutablePath;
-
-                                if (packageRoot.Files.Contains("Promptu.exe"))
-                                {
-                                    FileSystemFile exeFile = executablePath;
-                                    FileSystemFile oldExeFile = executablePath + ".old";
-                                    oldExeFile.DeleteIfExists();
-                                    exeFile.Rename(exeFile.Name + ".old");
-                                }
-
-                                Unpack(packageRoot, Application.StartupPath, true);
-
-                                MessageBox.Show(
-                                    Localization.Promptu.UpdateSuccessful,
-                                    Localization.Promptu.AppName,
-                                    MessageBoxButtons.OK,
-                                    MessageBoxIcon.Information,
-                                    MessageBoxDefaultButton.Button1);
-
-                                System.Diagnostics.Process.Start(executablePath, String.Format(CultureInfo.InvariantCulture, "wait-for {0}", System.Diagnostics.Process.GetCurrentProcess().Id));
-                                PromptuUtilities.ExitApplication();
-                            }), null);
-                        }
-
-                        dialog.NativeInterface.Invoke(new ParameterlessVoid(dialog.Close), null);
-                    }
-                    catch (WebException)
-                    {
-                        MessageBox.Show(
-                            Localization.Promptu.UpdateDownloadError,
-                            Localization.Promptu.AppName,
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Error,
-                            MessageBoxDefaultButton.Button1);
-
-                        dialog.NativeInterface.Invoke(new ParameterlessVoid(dialog.Close), null);
-                    }
-                    catch (FileFileSystemException)
-                    {
-                        MessageBox.Show(
-                            Localization.Promptu.UpdateError,
-                            Localization.Promptu.AppName,
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Error,
-                            MessageBoxDefaultButton.Button1);
-
-                        dialog.NativeInterface.Invoke(new ParameterlessVoid(dialog.Close), null);
-                    }
-                    finally
-                    {
-                        dialog.NativeInterface.Invoke(new ParameterlessVoid(dialog.Close), null);
-                    }
-                };
-
-                worker.RunWorkerAsync();
-            }
-            catch (WebException)
-            {
-                MessageBox.Show(
-                    Localization.Promptu.UpdateDownloadError,
-                    Localization.Promptu.AppName,
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error,
-                    MessageBoxDefaultButton.Button1);
-            }
-            catch (FileFileSystemException)
-            {
-                MessageBox.Show(
-                    Localization.Promptu.UpdateError,
-                    Localization.Promptu.AppName,
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error,
-                    MessageBoxDefaultButton.Button1);
-            }
         }
 
         public static void Unpack(FileFileDirectory directory, FileSystemDirectory physicalDirectory, bool deletePrevious)
@@ -377,82 +233,6 @@ namespace ZachJohnson.Promptu
 
                 file.SaveIn(physicalDirectory);
             }
-        }
-
-        private static bool UpdateIsAvailable(out string packagePath, bool throwWebException)
-        {
-            packagePath = null;
-
-            using var client = PromptuHttp.Create(DefaultUserAgent, InternalGlobals.Settings.Proxy);
-
-            ReleaseVersion latestVersion = null;
-
-            // TODO test this
-            if (InternalGlobals.CurrentReleaseType != ReleaseType.Release || InternalGlobals.Settings.CheckForPreReleaseUpdates)
-            {
-                string prereleasePackagePath;
-                ReleaseVersion prereleaseVersion = ReadReleaseVersion(
-                    client,
-#if LOCALUPDATE
-                    "http://localhost/promptu/Promptu_prerelease.auinfo",
-#else
-                    "http://www.PromptuLauncher.com/meta/Promptu_prerelease.auinfo",
-#endif
-                    false,
-                    out prereleasePackagePath);
-
-                string regularPackagePath;
-                ReleaseVersion regularReleaseVersion = ReadReleaseVersion(
-                    client,
-#if LOCALUPDATE
-                    "http://localhost/promptu/Promptu.auinfo",
-#else
-                    "http://www.PromptuLauncher.com/meta/Promptu.auinfo",
-#endif
-                    throwWebException,
-                    out regularPackagePath);
-
-                if (prereleaseVersion != null)
-                {
-                    if (regularReleaseVersion != null)
-                    {
-                        if (prereleaseVersion.IsAfter(regularReleaseVersion))
-                        {
-                            latestVersion = prereleaseVersion;
-                            packagePath = prereleasePackagePath;
-                        }
-                        else
-                        {
-                            latestVersion = regularReleaseVersion;
-                            packagePath = regularPackagePath;
-                        }
-                    }
-                    else
-                    {
-                        latestVersion = prereleaseVersion;
-                        packagePath = prereleasePackagePath;
-                    }
-                }
-                else
-                {
-                    latestVersion = regularReleaseVersion;
-                    packagePath = regularPackagePath;
-                }
-            }
-            else
-            {
-                latestVersion = ReadReleaseVersion(
-                    client,
-#if LOCALUPDATE
-                    "http://localhost/promptu/Promptu.auinfo",
-#else
-                    "http://www.PromptuLauncher.com/meta/Promptu.auinfo",
-#endif
-                    throwWebException,
-                    out packagePath);
-            }
-
-            return latestVersion != null && latestVersion.IsAfter(InternalGlobals.CurrentPromptuVersion);
         }
 
         public static void CheckForPluginUpdatesIfAllowed(bool shouldRestart)
@@ -634,43 +414,6 @@ namespace ZachJohnson.Promptu
                                 }
                             }
                         }
-                    }
-
-                    return latestVersion;
-                }
-            }
-            catch (WebException)
-            {
-                if (throwWebExceptions)
-                {
-                    throw;
-                }
-            }
-            catch (FormatException)
-            {
-            }
-
-            return null;
-        }
-
-        private static ReleaseVersion ReadReleaseVersion(HttpClient client, string url, bool throwWebExceptions, out string packagePath)
-        {
-            packagePath = null;
-
-            try
-            {
-                using (Stream releaseFile = PromptuHttp.Download(client, url))
-                using (StreamReader reader = new StreamReader(releaseFile))
-                {
-                    string file = reader.ReadToEnd();
-                    ReleaseVersion latestVersion = null;
-
-                    string[] split = file.Split('|');
-
-                    if (split.Length > 1)
-                    {
-                        latestVersion = new ReleaseVersion(split[0]);
-                        packagePath = split[1];
                     }
 
                     return latestVersion;

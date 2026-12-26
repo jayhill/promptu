@@ -17,6 +17,7 @@ using System.Xml;
 using ZachJohnson.Promptu.UIModel.Presenters;
 using System.Diagnostics;
 using System.Globalization;
+using ZachJohnson.Promptu.Updates;
 
 namespace ZachJohnson.Promptu
 {
@@ -32,6 +33,8 @@ namespace ZachJohnson.Promptu
         [STAThread]
         static void Main(string[] args)
         {
+            if (UpdateCoordinator.RunHelper(args)) return;
+
             //string test = SuggestionUtilities.ReplaceCommandParameter("this \"is\" \"a\" \"test\" ", 2, "\"test\"", "&?;");
             //string replaced = "test%appdata2%appdata".ExpandEnvironmentVariables();
             //StringExtensions.TestBreakApart();
@@ -123,7 +126,31 @@ namespace ZachJohnson.Promptu
                 }
             }
 
-            ReleaseVersion oldVersion = null;//new ReleaseVersion("0.7.5.5");
+#if DEBUG
+            using var instance = new Mutex(true, "Promptu-debug", out bool isFirstInstance);
+#else
+            using var instance = new Mutex(true, "Promptu", out bool isFirstInstance);
+#endif
+            if (!isFirstInstance)
+            {
+                MessageBox.Show(Localization.Promptu.AppAlreadyStartedMessage, Localization.Promptu.AppName,
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            // Manual ZIP upgrades must pass the same schema gate before any settings load.
+            var startup = new UpdateTransaction(AppContext.BaseDirectory);
+            try
+            {
+                startup.PrepareManualUpgrade(DataMigration.Steps);
+            }
+            catch (Exception error)
+            {
+                MessageBox.Show(error.Message, "Promptu data migration", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            ReleaseVersion oldVersion = null;
 
             try
             {
@@ -175,24 +202,6 @@ namespace ZachJohnson.Promptu
                 }
             }
 
-            //TODO remove after all updated
-            try
-            {
-                FileSystemFile oldProxyFile = startupPath + "\\Config\\ProxySettings";
-                oldProxyFile.DeleteIfExists();
-            }
-            catch (UnauthorizedAccessException)
-            {
-            }
-
-            //Assembly wpfTest = Assembly.LoadFrom(@"C:\zjfiles\Projects\tmp\WpfSkinTest\WpfSkinTest\bin\Debug\WpfSkinTest.dll");
-            //Type tkHostType = wpfTest.GetType("WpfSkinTest.WpfToolkitHost");
-
-            //ToolkitHost tkHost = (ToolkitHost)Activator.CreateInstance(tkHostType);
-
-
-            //Globals.GuiManager = new GuiManager(tkHost);
-            //MessageBox.Show("About to load");
             InternalGlobals.GuiManager = new GuiManager(LoadToolkitHost());
             //MessageBox.Show("Loaded.");
             InternalGlobals.GuiManager.ToolkitHost.InitializeToolkit();
@@ -233,105 +242,78 @@ namespace ZachJohnson.Promptu
             //CustomTraceListener traceListener = new CustomTraceListener(((FileSystemDirectory)Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)) + "Promptu\\trace.txt");
             //System.Diagnostics.Trace.Listeners.Add(traceListener);
 #endif
-            bool isFirstInstance;
-#if DEBUG
-            using (Mutex mtx = new Mutex(true, "Promptu-debug", out isFirstInstance))
-#else
-            using (Mutex mtx = new Mutex(true, "Promptu", out isFirstInstance))
-#endif
+            try
             {
-                if (isFirstInstance)
+                using (NotifyIconPresenter notifyIconPresenter = BoostrapPromptu(oldVersion))
                 {
-                    try
+                    notifyIconPresenter.NotifyIcon.Show();
+                    PromptHandler.GetInstance().InvokeOnMainThreadAsync(new ParameterlessVoid(() =>
                     {
-                        //new OverwriteDialog().Show();
-                        using (NotifyIconPresenter notifyIconPresenter = BoostrapPromptu(oldVersion))
+                        UpdateCoordinator.ConfirmStartup(args);
+                        startup.ConfirmStartup();
+                    }));
+
+                    if (listOfCommandToEdit != null)
+                    {
+                        List list = InternalGlobals.CurrentProfile.Lists.TryGet(listOfCommandToEdit);
+
+                        if (list != null && commandContentsPath != null)
                         {
-                            notifyIconPresenter.NotifyIcon.Show();
-
-                            if (listOfCommandToEdit != null)
-                            {
-                                List list = InternalGlobals.CurrentProfile.Lists.TryGet(listOfCommandToEdit);
-
-                                if (list != null && commandContentsPath != null)
+                            PromptHandler.GetInstance().InvokeOnMainThreadAsync(new ParameterlessVoid(delegate
                                 {
-                                    PromptHandler.GetInstance().InvokeOnMainThreadAsync(new ParameterlessVoid(delegate
+                                    XmlDocument document = new XmlDocument();
+                                    Command commandContents = null;
+
+                                    try
+                                    {
+                                        document.Load(commandContentsPath);
+                                        if (document.ChildNodes.Count > 0)
                                         {
-                                            XmlDocument document = new XmlDocument();
-                                            Command commandContents = null;
+                                            commandContents = Command.FromXml(document.ChildNodes[0]);
+                                        }
+                                    }
+                                    catch (XmlException)
+                                    {
+                                    }
 
-                                            try
-                                            {
-                                                document.Load(commandContentsPath);
-                                                if (document.ChildNodes.Count > 0)
-                                                {
-                                                    commandContents = Command.FromXml(document.ChildNodes[0]);
-                                                }
-                                            }
-                                            catch (XmlException)
-                                            {
-                                            }
-                                            //catch (IOException)
-                                            //{
-                                            //}
-                                            //catch (Load
+                                    File.Delete(commandContentsPath);
 
-                                            File.Delete(commandContentsPath);
+                                    if (commandContents == null)
+                                    {
+                                        return;
+                                    }
 
-                                            if (commandContents == null)
-                                            {
-                                                return;
-                                            }
-
-                                            if (idOfCommandToEdit != null)
-                                            {
-                                                Command command = list.Commands.TryGet(idOfCommandToEdit);
-                                                if (command != null)
-                                                {
-                                                    PromptHandler.GetInstance().SetupDialog.Show();
-                                                    PromptHandler.GetInstance().SetupDialog.EditCommand(command.Name, list, commandContents);
-                                                }
-                                            }
-                                            else
-                                            {
-                                                PromptHandler.GetInstance().SetupDialog.Show();
-                                                PromptHandler.GetInstance().SetupDialog.EditNewCommand(list, commandContents);
-                                            }
-                                        }));
-                                }
-                            }
-
-                            //Updater.CheckForPluginUpdates(false);
-                            //InternalGlobals.GuiManager.ToolkitHost.MainThreadDispatcher.Invoke(new ParameterlessVoid(delegate { UIMessageBox.Show("I'm ok!", "Promptu", UIMessageBoxButtons.OK, UIMessageBoxIcon.None); }), null);
-                            ////TrayIcon notificationIcon = new TrayIcon(oldVersion);
-                            ////notificationIcon.Visible = true;
-                            //new DownloadProgressDialog().Show();
-                            //new OverwriteDialog().Show();
-                            InternalGlobals.GuiManager.ToolkitHost.StartMessageLoop();
+                                    if (idOfCommandToEdit != null)
+                                    {
+                                        Command command = list.Commands.TryGet(idOfCommandToEdit);
+                                        if (command != null)
+                                        {
+                                            PromptHandler.GetInstance().SetupDialog.Show();
+                                            PromptHandler.GetInstance().SetupDialog.EditCommand(command.Name, list, commandContents);
+                                        }
+                                    }
+                                    else
+                                    {
+                                        PromptHandler.GetInstance().SetupDialog.Show();
+                                        PromptHandler.GetInstance().SetupDialog.EditNewCommand(list, commandContents);
+                                    }
+                                }));
                         }
-                        ///notificationIcon.Dispose();
                     }
-                    catch (UnauthorizedAccessException ex)
-                    {
-                        UIMessageBox.Show(
-                            String.Format(CultureInfo.CurrentCulture, Localization.MessageFormats.UnauthorizedAccessExceptionGlobalCatch, ex.Message),
-                            Localization.Promptu.AppName,
-                            UIMessageBoxButtons.OK,
-                            UIMessageBoxIcon.Error,
-                            UIMessageBoxResult.OK);
-                    }
-                }
-                else
-                {
-                    UIMessageBox.Show(
-                        Localization.Promptu.AppAlreadyStartedMessage,
-                        Localization.Promptu.AppName,
-                        UIMessageBoxButtons.OK,
-                        UIMessageBoxIcon.Information,
-                        UIMessageBoxResult.OK);
-                }
-            }
 
+                    InternalGlobals.GuiManager.ToolkitHost.StartMessageLoop();
+                }
+                UpdateCoordinator.ConfirmShutdown();
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                UIMessageBox.Show(
+                    String.Format(CultureInfo.CurrentCulture, Localization.MessageFormats.UnauthorizedAccessExceptionGlobalCatch, ex.Message),
+                    Localization.Promptu.AppName,
+                    UIMessageBoxButtons.OK,
+                    UIMessageBoxIcon.Error,
+                    UIMessageBoxResult.OK);
+            }
 #if CUSTOMTRACE
             traceListener.Dispose();
 #endif
@@ -581,7 +563,7 @@ namespace ZachJohnson.Promptu
             InternalGlobals.AssemblyCache.ClearAllUnusedIfNotDoneAlready();
             InternalGlobals.CurrentProfile.AutoRetrySyncAsync();
 
-            Updater.CheckForUpdateAsyncAutoUpdate();
+            _ = Updater.CheckForUpdateAsync(automatic: true);
             InternalGlobals.CurrentProfile.UpdateAllCachedIconsAsync(false);
             //Experimental.Test();
 

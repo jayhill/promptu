@@ -1642,9 +1642,17 @@ namespace ZachJohnson.Promptu.UIModel.Presenters
             InternalGlobals.CurrentProfile.History.Save();
         }
 
-        private void HandleCheckForUpdate(object sender, EventArgs e)
+        private async void HandleCheckForUpdate(object sender, EventArgs e)
         {
-            Updater.CheckForUpdate(false);
+            this.NativeInterface.SetCursorToWait();
+            try
+            {
+                await Updater.CheckForUpdateAsync(automatic: false);
+            }
+            finally
+            {
+                this.NativeInterface.SetCursorToDefault();
+            }
         }
 
         private void HandleCheckForPluginUpdates(object sender, EventArgs e)

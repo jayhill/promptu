@@ -49,12 +49,12 @@ Use `-p:Platform=ARM64` on an ARM64 host. The tests reference the compiled launc
 
 ## CI and releases
 
-**Windows CI** builds the solution, runs the tests and validates Compact and Standalone packages on Windows x64 and ARM64. It runs when a PR is opened, updated or reopened, and on demand. The Actions run summary shows test counts, individual tests and failure details for each architecture. Only failed test runs upload a TRX artifact, retained for seven days. Require the two **Build and test** checks and **Validate release version** in branch protection for `main`. The version check skips ordinary PRs. Ordinary merges do not repeat CI.
+**Windows CI** builds the solution, runs the tests and validates Compact and Standalone packages on Windows x64 and ARM64. It runs when a PR is opened, updated or reopened, and on demand. The Actions run summary shows test counts, individual tests and failure details for each architecture. Only failed test runs upload a TRX artifact, retained for seven days. Require the two **Build and test** checks and **Validate release version** in branch protection for `main`. PRs may keep the same version or increase it. Invalid versions and downgrades fail validation.
 
 To prepare a release:
 
-1. Open a PR from a `release/` branch in this repository, for example `release/1.1.0`, targeting `main`. Increase `<Version>` in `Promptu/Promptu.csproj`. Use `major.minor.patch` with an optional prerelease suffix such as `1.1.0-rc.1`. The SDK generates numeric assembly and file versions (`1.1.0.0`) and keeps the full string for About, ZIPs and the GitHub tag (`v1.1.0-rc.1`). A suffix marks the draft as a prerelease.
-2. Merge the PR. **Draft Windows release** verifies the version increase, packages the merged commit for both architectures and attaches the four ZIPs and `SHA256SUMS.txt` to a draft. It does not rerun the tests.
+1. Increase `<Version>` in `Promptu/Promptu.csproj` in any PR targeting `main`. Use `major.minor.patch` with an optional prerelease suffix such as `1.1.0-rc.1`. The SDK generates numeric assembly and file versions (`1.1.0.0`) and keeps the full string for About, ZIPs and the GitHub tag (`v1.1.0-rc.1`). A suffix marks the draft as a prerelease.
+2. When the project file changes on `main`, **Draft Windows release** compares the version before and after the push. Only an increase triggers packaging for both architectures and attaches the four ZIPs and `SHA256SUMS.txt` to a draft. The workflow does not rerun tests. Drafts can remain unpublished indefinitely.
 3. Open the draft under **Releases** on GitHub and edit the generated notes directly. Test the extracted packages in fresh folders, including startup, tray interactions, hotkeys and the calculator. Release ZIPs are unsigned. Publish the draft manually when ready.
 
 **First release or rebuilding an unpublished draft:** Merge any fixes into `main` via an ordinary PR. Save any edits made only on GitHub, discard the old unpublished draft if present, then select **Actions → Draft Windows release → Run workflow → main**. The manual run uses the current version without requiring another bump. Existing tags and drafts block creation. Once a version has been published, bump it for the next release.
@@ -66,7 +66,31 @@ To prepare a release:
 3. With Promptu closed, try a **copy** of your existing `Profiles` and `Config` folders in a separate copy of the build. Check paths and sync destinations before going online. Test launching an executable with arguments and a working directory, a document, a folder, a shortcut and a URL. Check history, list switching and your customized skin after restarting.
 4. Add trusted plugins from `Common\Plugins` and any required external assemblies separately. Keep the new `Common\Promptu.WpfUI.dll`. Legacy .NET Framework plugins may need rebuilding, and native dependencies must match x64 or ARM64. Plugins and shared lists can run code in the launcher process.
 
-The built-in updater still uses the historical release feed. Avoid installing updates from it over this build.
+## Updating a portable installation
+
+Promptu checks [GitHub Releases](https://github.com/jayhill/promptu/releases) on startup and daily while running. You can also choose **Check for updates** in Setup. Stable builds skip prereleases unless you opt in under **Options → Updates**. Prerelease builds include both channels. Drafts are ignored. **Remind me later** pauses automatic prompts for seven days; manual checks still work.
+
+**Download update** appears when GitHub provides a matching Compact or Standalone ZIP with a SHA-256 digest for the running architecture. Promptu downloads into a temporary folder and checks the size, digest, archive paths, architecture and version. The digest comes from GitHub and is not an independent publisher signature. **View release on GitHub** remains available for manual downloads.
+
+Save open edits and close other copies sharing the same folder, especially on OneDrive. Choose **Install and restart** to approve the switch. The staged executable runs as a helper, waits for the original process to exit cleanly, replaces the files shipped in the ZIP, applies pending data migrations and restarts the installed launcher. No administrator privileges or persistent background service are required. The installation folder must be writable.
+
+- Package replacement leaves `Profiles`, `Config`, `AssemblyCache`, `Shared Lists`, `Common/Plugins`, `Common/CommonFunctions.dll` and other files absent from the ZIP alone. It does not remove obsolete files.
+- A failed replacement, migration or early exit before startup confirmation triggers rollback. Keep an independent backup: power loss, a terminated helper, file locks or simultaneous edits from another computer can prevent recovery. Check `.promptu-backup-*` in the installation directory before retrying a failed update.
+- For a manual upgrade, extract the ZIP to a fresh folder. Exit Promptu, back up the old folder and `%LOCALAPPDATA%\Promptu`, then copy the data folders and trusted custom dependencies into the new folder. Preserve the new files in `Common`. Plugin updates use their own feeds.
+
+### Data migration hook
+
+Register ordered `DataMigration` steps in `Promptu/Updates/DataMigration.cs` starting at schema 1. The original layout is schema 0. Each step receives a working directory containing copies of `Profiles` and `Config`. Use paths relative to that directory, validate the result, and throw on failure. Steps can reorganize folders or convert individual files, such as value lists. They must not use the live profile or write outside the working directory.
+
+Only pending steps run, in sequence, before Promptu reads settings. The new schema is recorded in `Config/Promptu.schema` in the working copy. Manual ZIP upgrades use the same migration hook at startup. No format changes are registered yet.
+
+### Backups and recovery
+
+Ordinary updates skip identical files and keep the previous copies of changed binaries until the new launcher confirms startup. An update that changes the data schema also creates and verifies a compressed snapshot of the original `Profiles/` and `Config/` before migration. After startup succeeds, Promptu removes the temporary binaries and retains the five newest automatic snapshots in `Backups/Automatic/`. The ZIP name includes a UTC timestamp, target version and schema transition. `backup-manifest.yaml` records the versions and migration steps. A manual ZIP upgrade may have an unknown previous application version.
+
+These archives contain personal settings and history in unencrypted form. They exclude the application, assembly cache, plugin binaries, shared-list destinations and `%LOCALAPPDATA%` state. Keep independent backups of those as needed. Save manual archives outside `Backups/Automatic/`. Failed or interrupted updates may leave `.promptu-backup-*` recovery directories; automatic retention never deletes them.
+
+To restore, exit Promptu on every machine using the installation, pause folder synchronization and back up the current data. Extract the archive to a separate location. In a test copy of the installation, **replace both `Profiles/` and `Config/` together**, including the archived schema marker if present. Merging folders could leave a newer marker behind and prevent required migrations. Start Promptu with shared-list destinations disconnected and verify your data before switching over. The source ZIP stays unchanged.
 
 ## Background
 
