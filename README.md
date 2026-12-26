@@ -1,5 +1,9 @@
 This is the source code for Promptu (https://www.promptulauncher.com/)
 
+## Running a downloaded release
+
+Windows may warn you about this app because it's new/unsigned. Right-click the downloaded ZIP, choose Properties, check Unblock, click OK, and then extract it. If you've already extracted the archive, follow the same procedure for the EXE instead.
+
 ## Built-in calculator
 
 Type `=` followed by an expression and press Enter. For example, `=2+3*4` becomes `=14`. Append `/2` and press Enter again for `=7`. The prompt stays open. Invalid expressions remain editable and never run as launcher commands.
